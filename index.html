@@ -9,8 +9,6 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#000000">
 
-
-
 <style>
 :root{--bg:#101114;--surface:#1b1d22;--surface2:#262932;--text:#f1f1f3;--muted:#999da8;--accent:#c4a6ff;--border:#30333b}
 *{box-sizing:border-box}
@@ -89,7 +87,7 @@ audio{width:100%;height:38px;display:block}
 <div class="container">
   <header>
     <div class="logo">Hör<span>werte.</span></div>
-    <div class="subtitle">Version 4.2. by fernfernost</div>
+    <div class="subtitle">Version 4.3. by fernfernost</div>
   </header>
   <nav class="tabs" id="tabs"></nav>
 
@@ -132,21 +130,11 @@ audio{width:100%;height:38px;display:block}
 </div>
 <script>
 const d = (s) => atob(s);
-const STORAGE_KEY = "hoerwerte_podcasts_v1";
+const STORAGE_KEY = "hoerwerte_podcasts_v2";
 
 const DEFAULT_PODCASTS = [
-  { name: "Trek am Dienstag", url: d("aHR0cHM6Ly8xNGtsdHpqLnBvZGNhc3Rlci5kZS90YWQucnNz") },
-  { name: "Discovery Panel", url: d("aHR0cHM6Ly9kaXNjb3ZlcnlwYW5lbC5wb2RpZ2VlLmlvL2ZlZWQvbXAz") },
-  { name: "Das E&U-Gespräch", url: d("aHR0cHM6Ly9ldW5kdWdlc3ByYWVjaC5wb2RjYXN0ZXIuZGUvZS11bmQtdS1nZXNwcmFlY2gucnNz") },
-  { name: "Geschichten aus der Geschichte", url: d("aHR0cHM6Ly9nZXNjaGljaHRlbi1hdXMtZGVyLWdlc2NoaWNodGUucG9kaWdlZS5pby9mZWVkL21wMw==") },
-  { name: "Planet Trek fm", url: d("aHR0cHM6Ly9mZWVkcy5zb3VuZGNsb3VkLmNvbS91c2Vycy9zb3VuZGNsb3VkOnVzZXJzOjUwODE0NzMwNS9zb3VuZHMucnNz") },
-  { name: "too many tabs (NDR)", url: d("aHR0cHM6Ly93d3cubmRyLmRlL3BvZGNhc3QvcG9kY2FzdDU1MjIueG1s") },
-  { name: "Stay Forever", url: d("aHR0cHM6Ly9wb2RjYXN0ZDQ1YTYxLnBvZGlnZWUuaW8vZmVlZC9tcDM=") },
-  { name: "Rückspultaste", url: d("aHR0cHM6Ly8xNGtsdHpqLnBvZGNhc3Rlci5kZS9ydWVja3NwdWx0YXN0ZS5yc3M=") },
-  { name: "Zauberlaterne", url: d("aHR0cHM6Ly8xNGtsdHpqLnBvZGNhc3Rlci5kZS96YXViZXJsYXRlcm5lLnJzcw==") },
-  { name: "Fantastische Wissenschaftlichkeit", url: d("aHR0cHM6Ly93d3cuZmFudGFzdGlzY2hlLXdpc3NlbnNjaGFmdGxpY2hrZWl0LmRlL2NhdGVnb3J5L2ZhbnRhc3Rpc2NoZS13aXNzZW5zY2hhZnRsaWNoa2VpdC1zY2lmaS1wb2RjYXN0L2ZlZWQv") }
+  { name: "c't 4004", url: d("aHR0cHM6Ly9jdC0zMDAzLnBvZGlnZWUuaW8vZmVlZC9tcDM=") }
 ];
-
 function loadSavedPodcasts() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
