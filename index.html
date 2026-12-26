@@ -38,7 +38,10 @@ header{padding:34px 0 18px}
 .feed-item-url{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .btn-delete{background:rgba(255,100,100,.12);border:1px solid rgba(255,100,100,.3);color:#ffb3b3;border-radius:8px;padding:5px 10px;font-size:11px;cursor:pointer;flex-shrink:0}
 .btn-delete:hover{background:rgba(255,100,100,.25)}
-.manage-footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:11px;color:var(--muted)}
+.manage-footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:11px;color:var(--muted)}
+.manage-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn-secondary{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:5px 10px;font-size:11px;cursor:pointer;transition:.2s;touch-action:manipulation}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
 .btn-reset{background:none;border:none;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:11px;padding:0}
 .btn-reset:hover{color:var(--text)}
 .section-title{font-size:19px;font-weight:750;margin:14px 0 6px}
@@ -87,7 +90,7 @@ audio{width:100%;height:38px;display:block}
 <div class="container">
   <header>
     <div class="logo">Hör<span>werte.</span></div>
-    <div class="subtitle">Version 4.3. by fernfernost</div>
+    <div class="subtitle">Version 4.4. by fernfernost</div>
   </header>
   <nav class="tabs" id="tabs"></nav>
 
@@ -101,7 +104,11 @@ audio{width:100%;height:38px;display:block}
     <div id="manageMsg"></div>
     <div class="feed-list" id="feedList"></div>
     <div class="manage-footer">
-      <span>Änderungen werden lokal im Browser gespeichert.</span>
+      <div class="manage-actions">
+        <button type="button" class="btn-secondary" onclick="exportFeeds()">↓ Backup (JSON)</button>
+        <button type="button" class="btn-secondary" onclick="document.getElementById('importFileInput').click()">↑ Import (JSON / OPML)</button>
+        <input type="file" id="importFileInput" accept=".json,.opml,.xml,application/json,text/xml,application/xml,text/x-opml" hidden>
+      </div>
       <button type="button" class="btn-reset" onclick="resetFeeds()">Standardliste wiederherstellen</button>
     </div>
   </section>
@@ -128,6 +135,7 @@ audio{width:100%;height:38px;display:block}
     </div>
   </div>
 </div>
+
 <script>
 const d = (s) => atob(s);
 const STORAGE_KEY = "hoerwerte_podcasts_v2";
@@ -135,6 +143,7 @@ const STORAGE_KEY = "hoerwerte_podcasts_v2";
 const DEFAULT_PODCASTS = [
   { name: "c't 4004", url: d("aHR0cHM6Ly9jdC0zMDAzLnBvZGlnZWUuaW8vZmVlZC9tcDM=") }
 ];
+
 function loadSavedPodcasts() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -276,6 +285,91 @@ function resetFeeds() {
   showAll();
 }
 
+function exportFeeds() {
+  if (!podcasts.length) {
+    manageMsg.innerHTML = `<div class="error-banner">Keine Podcasts zum Exportieren vorhanden.</div>`;
+    return;
+  }
+  const data = JSON.stringify({ app: "Hörwerte", version: 1, feeds: podcasts }, null, 2);
+  const blob = new Blob([data], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const dateStr = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `hoerwerte-feeds-${dateStr}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  manageMsg.innerHTML = `<div class="status" style="padding:4px 0 10px;color:var(--accent)">✓ Backup mit ${podcasts.length} Feed(s) heruntergeladen.</div>`;
+}
+
+function parseOpmlFeeds(xmlText) {
+  const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+  if (doc.querySelector("parsererror")) throw new Error("Ungültiges OPML/XML");
+  const outlines = Array.from(doc.querySelectorAll("outline"));
+  const extracted = [];
+  outlines.forEach(node => {
+    const xmlUrl = (node.getAttribute("xmlUrl") || node.getAttribute("xmlurl") || node.getAttribute("url") || "").trim();
+    if (!xmlUrl) return;
+    const title = (node.getAttribute("title") || node.getAttribute("text") || "").trim();
+    extracted.push({ name: title, url: xmlUrl });
+  });
+  return extracted;
+}
+
+document.getElementById("importFileInput").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+
+  try {
+    const text = (await file.text()).trim();
+    let list = [];
+
+    if (text.startsWith("{") || text.startsWith("[")) {
+      const parsed = JSON.parse(text);
+      list = Array.isArray(parsed) ? parsed : parsed?.feeds;
+    } else if (text.startsWith("<")) {
+      list = parseOpmlFeeds(text);
+    } else {
+      throw new Error("Unbekanntes Dateiformat");
+    }
+
+    if (!Array.isArray(list) || !list.length) {
+      manageMsg.innerHTML = `<div class="error-banner">In der Datei wurden keine Podcast-Feeds gefunden.</div>`;
+      return;
+    }
+
+    let added = 0;
+    for (const item of list) {
+      if (!item || typeof item.url !== "string") continue;
+      const cleanUrl = item.url.trim();
+      try {
+        const u = new URL(cleanUrl);
+        if (!["http:", "https:"].includes(u.protocol)) continue;
+      } catch { continue; }
+
+      const exists = podcasts.some(p => p.url.toLowerCase() === cleanUrl.toLowerCase());
+      if (!exists) {
+        const cleanName = (typeof item.name === "string" && item.name.trim()) ? item.name.trim() : new URL(cleanUrl).hostname;
+        podcasts.push({ name: cleanName, url: cleanUrl });
+        added++;
+      }
+    }
+
+    if (!added) {
+      manageMsg.innerHTML = `<div class="status" style="padding:4px 0 10px">Keine neuen Feeds gefunden (alle bereits in deiner Liste vorhanden).</div>`;
+      return;
+    }
+
+    savePodcasts();
+    renderFeedList();
+    manageMsg.innerHTML = `<div class="status" style="padding:4px 0 10px;color:var(--accent)">✓ ${added} neue(r) Feed(s) erfolgreich importiert.</div>`;
+    showAll();
+  } catch (err) {
+    manageMsg.innerHTML = `<div class="error-banner">Die Datei konnte nicht gelesen werden. Unterstützt werden JSON-Backups und OPML/XML-Exporte.</div>`;
+  }
+});
+
 document.getElementById("addFeedForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const urlInput = document.getElementById("feedUrlInput");
@@ -315,6 +409,7 @@ document.getElementById("addFeedForm").addEventListener("submit", async (e) => {
     addBtn.textContent = "+ Hinzufügen";
   }
 });
+
 
 const elements = (n, name) => Array.from(n.getElementsByTagName("*")).filter(el => el.localName.toLowerCase() === name.toLowerCase());
 const firstElement = (n, name) => elements(n, name)[0] || null;
@@ -392,7 +487,6 @@ async function loadFeed(url) {
   }
   throw new Error("Abruf fehlgeschlagen");
 }
-
 async function showAll() {
   const req = ++requestNumber;
   setActiveTab(-1);
