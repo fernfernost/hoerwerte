@@ -9,7 +9,7 @@ const DEFAULT_PODCASTS = [
   { name: "c't 4004", url: d("aHR0cHM6Ly9jdC0zMDAzLnBvZGlnZWUuaW8vZmVlZC9tcDM=") }
 ];
 
-let currentLang = localStorage.getItem(LANG_KEY) || "de";
+let currentLang = localStorage.getItem(LANG_KEY) || (navigator.language?.toLowerCase().startsWith("de") ? "de" : "en");
 
 const I18N = {
   de: {
@@ -38,6 +38,17 @@ const I18N = {
     deleteBtn: "Löschen",
     emptyList: "Keine Podcasts in der Liste.",
     playError: "Wiedergabe nicht möglich",
+    skipToContent: "Direkt zu den Episoden springen",
+    langBtnLabel: "Sprache wechseln: Aktuell Deutsch",
+    themeToLight: "Farbschema wechseln: Aktuell Dunkelmodus",
+    themeToDark: "Farbschema wechseln: Aktuell Hellmodus",
+    menuLabel: "Hauptmenü",
+    playerRegionLabel: "Audio-Player",
+    audioLabel: "Podcast-Wiedergabe",
+    speedLabel: (s) => `Wiedergabegeschwindigkeit: ${s}x`,
+    deleteFeedLabel: (name) => `Podcast ${name} aus der Liste löschen`,
+    listenEpLabel: (pod, title) => `Anhören: ${pod} – ${title}`,
+    linkEpLabel: (title) => `Webseite zur Folge öffnen: ${title}`,
     tutorialHtml: `
       <div class="info-page">
         <div class="info-header">
@@ -113,7 +124,18 @@ const I18N = {
     deleteBtn: "Delete",
     emptyList: "No podcasts in your list.",
     playError: "Playback unavailable",
-        tutorialHtml: `
+    skipToContent: "Skip directly to episodes",
+    langBtnLabel: "Switch language: Currently English",
+    themeToLight: "Switch color theme: Currently Dark Mode",
+    themeToDark: "Switch color theme: Currently Light Mode",
+    menuLabel: "Main menu",
+    playerRegionLabel: "Audio player",
+    audioLabel: "Podcast playback",
+    speedLabel: (s) => `Playback speed: ${s}x`,
+    deleteFeedLabel: (name) => `Delete podcast ${name} from list`,
+    listenEpLabel: (pod, title) => `Listen: ${pod} – ${title}`,
+    linkEpLabel: (title) => `Open episode webpage: ${title}`,
+    tutorialHtml: `
       <div class="info-page">
         <div class="info-header">
           <h2>Tutorial &amp; Help</h2>
@@ -133,7 +155,6 @@ const I18N = {
         </div>
       </div>
     `,
-
     aboutHtml: `
       <div class="info-page">
         <div class="info-header">
@@ -217,7 +238,10 @@ function applyTheme(theme) {
   const isLight = Object.is(theme, "light");
   document.body.classList.toggle("light-mode", isLight);
   const btn = document.getElementById("themeToggle");
-  if (btn) btn.textContent = isLight ? "☾" : "☀";
+  if (btn) {
+    btn.textContent = isLight ? "☾" : "☀";
+    btn.setAttribute("aria-label", isLight ? t("themeToDark") : t("themeToLight"));
+  }
 }
 
 function toggleTheme() {
@@ -229,7 +253,29 @@ function toggleTheme() {
 function applyLanguage() {
   document.documentElement.lang = currentLang;
   const langBtn = document.getElementById("langToggle");
-  if (langBtn) langBtn.textContent = currentLang.toUpperCase();
+  if (langBtn) {
+    langBtn.textContent = currentLang.toUpperCase();
+    langBtn.setAttribute("aria-label", t("langBtnLabel"));
+  }
+
+  const isLight = document.body.classList.contains("light-mode");
+  const themeBtn = document.getElementById("themeToggle");
+  if (themeBtn) themeBtn.setAttribute("aria-label", isLight ? t("themeToDark") : t("themeToLight"));
+
+  if (menuToggle) menuToggle.setAttribute("aria-label", t("menuLabel"));
+
+  const skipLink = document.getElementById("skipLink");
+  if (skipLink) skipLink.textContent = t("skipToContent");
+
+  const playerRegion = document.getElementById("playerRegion");
+  if (playerRegion) playerRegion.setAttribute("aria-label", t("playerRegionLabel"));
+  if (audioPlayer) audioPlayer.setAttribute("aria-label", t("audioLabel"));
+
+  const speedBtn = document.getElementById("speedBtn");
+  if (speedBtn) {
+    const formatted = currentSpeed.toFixed(2).replace(/\.00$/, ".0");
+    speedBtn.setAttribute("aria-label", t("speedLabel")(formatted));
+  }
 
   document.querySelectorAll("[data-i18n]").forEach(el => {
     const key = el.getAttribute("data-i18n");
@@ -304,6 +350,7 @@ function renderTabs() {
   const allTab = document.createElement("button");
   allTab.className = "tab" + (Object.is(activePodcast, -1) ? " active" : "");
   allTab.textContent = t("allTab");
+  if (Object.is(activePodcast, -1)) allTab.setAttribute("aria-current", "true");
   allTab.addEventListener("click", showAll);
   tabs.appendChild(allTab);
 
@@ -311,6 +358,7 @@ function renderTabs() {
     const b = document.createElement("button");
     b.className = "tab" + (Object.is(activePodcast, i) ? " active" : "");
     b.textContent = p.name;
+    if (Object.is(activePodcast, i)) b.setAttribute("aria-current", "true");
     b.addEventListener("click", () => selectPodcast(i));
     tabs.appendChild(b);
   });
@@ -318,6 +366,7 @@ function renderTabs() {
   const manageTab = document.createElement("button");
   manageTab.className = "tab manage-btn" + (!managePanel.hidden ? " active" : "");
   manageTab.textContent = managePanel.hidden ? t("manageOpen") : t("manageClose");
+  manageTab.setAttribute("aria-expanded", String(!managePanel.hidden));
   manageTab.addEventListener("click", toggleManagePanel);
   tabs.appendChild(manageTab);
 }
@@ -357,6 +406,7 @@ function renderFeedList() {
     const delBtn = document.createElement("button");
     delBtn.className = "btn-delete";
     delBtn.textContent = t("deleteBtn");
+    delBtn.setAttribute("aria-label", t("deleteFeedLabel")(p.name));
     delBtn.addEventListener("click", () => deletePodcast(i));
 
     item.append(info, delBtn);
@@ -653,6 +703,7 @@ async function selectPodcast(i) {
     if (Object.is(req, requestNumber)) statusEl.textContent = t("feedError");
   }
 }
+
 function savePlayerState(force = false) {
   if (!currentEpisodeMeta || !audioPlayer.src) return;
   const now = Date.now();
@@ -678,7 +729,11 @@ function restorePlayerState() {
       currentSpeed = state.speed;
       audioPlayer.playbackRate = currentSpeed;
       const speedBtn = document.getElementById("speedBtn");
-      if (speedBtn) speedBtn.textContent = currentSpeed.toFixed(2).replace(/\.00$/, ".0") + "x";
+      if (speedBtn) {
+        const formatted = currentSpeed.toFixed(2).replace(/\.00$/, ".0");
+        speedBtn.textContent = formatted + "x";
+        speedBtn.setAttribute("aria-label", t("speedLabel")(formatted));
+      }
     }
 
     if (state.episode && state.episode.audio) {
@@ -704,7 +759,11 @@ function cycleSpeed() {
   currentSpeed = PLAYBACK_SPEEDS[nextIdx];
   audioPlayer.playbackRate = currentSpeed;
   const speedBtn = document.getElementById("speedBtn");
-  if (speedBtn) speedBtn.textContent = currentSpeed.toFixed(2).replace(/\.00$/, ".0") + "x";
+  if (speedBtn) {
+    const formatted = currentSpeed.toFixed(2).replace(/\.00$/, ".0");
+    speedBtn.textContent = formatted + "x";
+    speedBtn.setAttribute("aria-label", t("speedLabel")(formatted));
+  }
   savePlayerState(true);
 }
 
@@ -746,7 +805,7 @@ function renderVisibleEpisodes() {
 
   visible.forEach(ep => {
     const art = document.createElement("article"); art.className = "episode";
-    const img = document.createElement("img"); img.className = "cover"; img.alt = "Cover"; img.loading = "lazy";
+    const img = document.createElement("img"); img.className = "cover"; img.alt = ""; img.loading = "lazy";
     try { const urlObj = new URL(ep.image); if (["https:", "http:"].includes(urlObj.protocol)) img.src = urlObj.href; } catch (e) {}
     img.onerror = () => { img.style.visibility = "hidden"; };
 
@@ -764,6 +823,7 @@ function renderVisibleEpisodes() {
     const act = document.createElement("div"); act.className = "actions";
     if (ep.audio) {
       const btn = document.createElement("button"); btn.className = "play-button"; btn.textContent = t("listenBtn");
+      btn.setAttribute("aria-label", t("listenEpLabel")(ep.podcastName, ep.title));
       btn.addEventListener("click", () => {
         currentEpisodeMeta = {
           title: ep.title,
@@ -786,6 +846,7 @@ function renderVisibleEpisodes() {
 
     if (ep.link) {
       const a = document.createElement("a"); a.className = "link-button"; a.href = ep.link; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = t("toEpisode");
+      a.setAttribute("aria-label", t("linkEpLabel")(ep.title));
       act.appendChild(a);
     }
 
