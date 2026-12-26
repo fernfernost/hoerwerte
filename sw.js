@@ -1,9 +1,10 @@
-const CACHE_NAME = "hoerwerte-v4.5";
+const CACHE_NAME = "hoerwerte-v5.3";
 
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
+  "./icon-512.png",
   "./assets/style.css",
   "./assets/app.js"
 ];
@@ -30,17 +31,16 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
 
-  // Externe RSS-Feeds, Cover-Bilder und Audio-Streams nicht im App-Cache speichern
+  // Externe RSS-Feeds, Cover und Audio-Streams nicht cachen
   if (url.origin !== self.location.origin) {
     return;
   }
 
-  // Navigation (Seitenaufruf): Netzwerk bevorzugen, bei Offline aus Cache liefern
+  // Navigation: Netzwerk bevorzugen, bei Offline Fallback auf gecachte index.html
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req)
@@ -54,19 +54,20 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Eigene App-Dateien (CSS, JS, Manifest): Erst Cache, parallel/fallback Netzwerk
+  // App-Assets: Stale-While-Revalidate (Sofort aus Cache + Update im Hintergrund)
   event.respondWith(
     caches.match(req).then((cached) => {
-      return (
-        cached ||
-        fetch(req).then((res) => {
-          if (res.ok) {
+      const networkFetch = fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
           }
           return res;
         })
-      );
+        .catch(() => cached);
+
+      return cached || networkFetch;
     })
   );
 });

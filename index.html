@@ -12,28 +12,29 @@
 
 <body>
 <div class="container">
-  <header class="top-header">
-    <div class="brand" onclick="switchView('podcasts')" role="button" tabindex="0" title="Zurück zur Podcast-Übersicht">
-      <div class="logo">Hör<span>werte.</span></div>
-      <div class="subtitle">Version 5.1-beta by fernfernost</div>
-    </div>
-
+<header class="top-header">
+  <div class="brand-block" onclick="switchView('podcasts')" style="cursor:pointer">
+    <h1 class="logo">Hör<span>werte</span>.</h1>
+    <div class="subtitle">Version 5.3x-beta by fernfernost</div>
+  </div>
+  
+  <div class="header-actions">
+    <button type="button" class="header-icon-btn" id="langToggle" onclick="toggleLanguage()" aria-label="Sprache wechseln" title="Sprache wechseln (DE/EN)">DE</button>
+    <button type="button" class="header-icon-btn" id="themeToggle" onclick="toggleTheme()" aria-label="Farbschema wechseln" title="Hell / Dunkel wechseln">☀</button>
+    
     <div class="menu-wrapper">
-      <button type="button" class="menu-toggle" id="menuToggle" aria-label="Menü öffnen" aria-expanded="false" aria-controls="navDropdown">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-          <line x1="3" y1="6" x2="21" y2="6"></line>
-          <line x1="3" y1="12" x2="21" y2="12"></line>
-          <line x1="3" y1="18" x2="21" y2="18"></line>
-        </svg>
-      </button>
+      <button type="button" class="menu-toggle" id="menuToggle" aria-label="Menü öffnen" aria-expanded="false">☰</button>
       <nav class="nav-dropdown" id="navDropdown" hidden>
-        <button type="button" class="nav-item active" data-view="podcasts" onclick="switchView('podcasts')">Podcasts</button>
-        <button type="button" class="nav-item" data-view="tutorial" onclick="switchView('tutorial')">Tutorial</button>
-        <button type="button" class="nav-item" data-view="about" onclick="switchView('about')">About</button>
-        <button type="button" class="nav-item" data-view="impressum" onclick="switchView('impressum')">Impressum</button>
+        <button type="button" class="nav-item active" data-view="podcasts" data-i18n="navPodcasts" onclick="switchView('podcasts')">Podcasts</button>
+        <button type="button" class="nav-item" data-view="tutorial" data-i18n="navTutorial" onclick="switchView('tutorial')">Tutorial</button>
+        <button type="button" class="nav-item" data-view="about" data-i18n="navAbout" onclick="switchView('about')">About</button>
+        <button type="button" class="nav-item" data-view="impressum" data-i18n="navImpressum" onclick="switchView('impressum')">Impressum</button>
       </nav>
     </div>
-  </header>
+  </div>
+</header>
+
+
 
   <main id="view-podcasts">
     <nav class="tabs" id="tabs"></nav>
@@ -107,7 +108,7 @@
       Straße und Hausnummer<br>
       PLZ Ort</p>
       <p><strong>Kontakt:</strong><br>
-      E-Mail: deine-adresse@beispiel.de</p>
+      E-Mail: hoerwerte@beispiel.de</p>
     </div>
   </section>
 </div>
@@ -117,9 +118,10 @@
     <div class="now-playing" id="nowPlaying">Keine Episode ausgewählt</div>
     <audio id="audioPlayer" controls preload="none"></audio>
     <div class="skip-controls">
-      <button type="button" class="skip-btn" onclick="skipAudio(-30)" title="30 Sekunden zurück">↺ 30 Sek. zurück</button>
-      <button type="button" class="skip-btn" onclick="skipAudio(30)" title="30 Sekunden vor">30 Sek. vor ↻</button>
-    </div>
+  <button type="button" class="skip-btn" onclick="skipAudio(-30)">↺ 30 Sek. zurück</button>
+  <button type="button" class="skip-btn speed-btn" id="speedBtn" onclick="cycleSpeed()">1.0x</button>
+  <button type="button" class="skip-btn" onclick="skipAudio(30)">30 Sek. vor ↻</button>
+</div>
   </div>
 </div>
 
