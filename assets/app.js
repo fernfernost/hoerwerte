@@ -1,10 +1,173 @@
 const d = (s) => atob(s);
 const STORAGE_KEY = "hoerwerte_podcasts_v2";
+const PLAYER_STATE_KEY = "hoerwerte_player_v1";
+const THEME_KEY = "hoerwerte_theme_v1";
+const LANG_KEY = "hoerwerte_lang_v1";
+const PLAYBACK_SPEEDS = [1, 1.25, 1.5, 1.75, 2];
 
 const DEFAULT_PODCASTS = [
   { name: "c't 4004", url: d("aHR0cHM6Ly9jdC0zMDAzLnBvZGlnZWUuaW8vZmVlZC9tcDM=") }
 ];
 
+let currentLang = localStorage.getItem(LANG_KEY) || "de";
+
+const I18N = {
+  de: {
+    navPodcasts: "Podcasts",
+    navTutorial: "Tutorial",
+    navAbout: "About",
+    navImpressum: "Impressum",
+    allTab: "Alle",
+    manageOpen: "+ Feeds verwalten",
+    manageClose: "✕ Schließen",
+    allTitle: "Alle Podcasts",
+    noPodcasts: "Keine Podcasts vorhanden. Klicke oben auf „+ Feeds verwalten“, um einen hinzuzufügen.",
+    loadingAll: "⏳ Lade alle Podcast-Feeds ...",
+    loadingSingle: "⏳ RSS-Feed wird geladen ...",
+    noEpisodes: "Keine Episoden verfügbar.",
+    feedError: "Feed konnte nicht geladen werden.",
+    listenBtn: "▶ Anhören",
+    metaOnly: "Nur Metadaten",
+    toEpisode: "↗ Zur Folge",
+    unknownDate: "Datum unbekannt",
+    episodesCount: (v, total) => `${v} von ${total} Episoden`,
+    skipBack: "↺ 30 Sek. zurück",
+    skipFwd: "30 Sek. vor ↻",
+    loadMore: "Weitere Episoden laden",
+    refresh: "↻ Aktualisieren",
+    deleteBtn: "Löschen",
+    emptyList: "Keine Podcasts in der Liste.",
+    playError: "Wiedergabe nicht möglich",
+    tutorialHtml: `
+      <div class="info-page">
+        <div class="info-header">
+          <h2>Tutorial &amp; Hilfe</h2>
+          <button type="button" class="btn-secondary" onclick="switchView('podcasts')">← Zurück zu den Podcasts</button>
+        </div>
+        <div class="info-card">
+          <h3>1. Eigene Podcasts hinzufügen</h3>
+          <p>Klicke in der Übersicht auf <strong>„+ Feeds verwalten“</strong>, füge die RSS-Feed-URL deines gewünschten Podcasts ein und klicke auf <strong>„+ Hinzufügen“</strong>. Der Name wird automatisch erkannt, falls du das Feld leer lässt.</p>
+          <h3>2. Sammlung sichern &amp; übertragen</h3>
+          <p>Da deine Feeds datenschutzfreundlich nur lokal in deinem Browser gespeichert werden, kannst du unter <strong>„+ Feeds verwalten“ → „↓ Backup (JSON)“</strong> jederzeit eine Sicherungsdatei herunterladen.</p>
+          <h3>3. Aus anderen Apps umziehen (OPML)</h3>
+          <p>Exportiere deine Abos in Apps wie AntennaPod, Pocket Casts oder Apple Podcasts als <strong>.opml-Datei</strong> und lade sie über <strong>„↑ Import (JSON / OPML)“</strong> direkt in Hörwerte hoch.</p>
+          <h3>4. Hörwerte als App auf dem Smartphone einrichten (PWA)</h3>
+          <p>Du kannst Hörwerte ohne App Store direkt wie eine normale App auf deinem Startbildschirm installieren – im Vollbildmodus und mit Offline-Unterstützung:</p>
+          <p><strong>iPhone &amp; iPad (Safari):</strong> Tippe unten in der Browserleiste auf das <strong>Teilen-Symbol</strong> (Quadrat mit Pfeil nach oben), scrolle etwas nach unten und wähle <strong>„Zum Home-Bildschirm“</strong> → oben rechts auf <strong>„Hinzufügen“</strong> tippen.</p>
+          <p><strong>Android (Chrome, Edge &amp; Firefox):</strong> Tippe oben rechts im Browser auf das <strong>Drei-Punkte-Menü (⋮)</strong> und wähle <strong>„App installieren“</strong> bzw. <strong>„Zum Startbildschirm hinzufügen“</strong> → mit <strong>„Installieren“</strong> bestätigen.</p>
+        </div>
+      </div>
+    `,
+    aboutHtml: `
+      <div class="info-page">
+        <div class="info-header">
+          <h2>Über Hörwerte</h2>
+          <button type="button" class="btn-secondary" onclick="switchView('podcasts')">← Zurück zu den Podcasts</button>
+        </div>
+        <div class="info-card">
+          <h3>Schlank, lokal &amp; werbefrei</h3>
+          <p><strong>Hörwerte</strong> ist ein minimalistischer Podcast-Reader als Progressive Web App (PWA) – entwickelt mit Fokus auf Geschwindigkeit, Datenschutz und einfache Bedienung.</p>
+          <h3>Deine Daten bleiben bei dir</h3>
+          <p>Alle deine Abonnements, Wiedergabepositionen und Einstellungen werden ausschließlich lokal auf deinem Gerät (LocalStorage) gespeichert. Es gibt kein Tracking, keine Werbung und keinen Account-Zwang.</p>
+        </div>
+      </div>
+    `,
+    impressumHtml: `
+      <div class="info-page">
+        <div class="info-header">
+          <h2>Impressum</h2>
+          <button type="button" class="btn-secondary" onclick="switchView('podcasts')">← Zurück zu den Podcasts</button>
+        </div>
+        <div class="info-card">
+          <h3>Angaben gemäß § 5 DDG</h3>
+          <p>Dein Name / Projektname<br>Straße und Hausnummer<br>PLZ Ort</p>
+          <h3>Kontakt</h3>
+          <p>E-Mail: <strong>deine-adresse@beispiel.de</strong></p>
+        </div>
+      </div>
+    `
+  },
+  en: {
+    navPodcasts: "Podcasts",
+    navTutorial: "Tutorial",
+    navAbout: "About",
+    navImpressum: "Imprint",
+    allTab: "All",
+    manageOpen: "+ Manage Feeds",
+    manageClose: "✕ Close",
+    allTitle: "All Podcasts",
+    noPodcasts: "No podcasts yet. Click “+ Manage Feeds” above to add your first RSS feed.",
+    loadingAll: "⏳ Loading all podcast feeds ...",
+    loadingSingle: "⏳ Loading RSS feed ...",
+    noEpisodes: "No episodes available.",
+    feedError: "Could not load feed.",
+    listenBtn: "▶ Listen",
+    metaOnly: "Metadata only",
+    toEpisode: "↗ Episode link",
+    unknownDate: "Unknown date",
+    episodesCount: (v, total) => `${v} of ${total} episodes`,
+    skipBack: "↺ Back 30s",
+    skipFwd: "Forward 30s ↻",
+    loadMore: "Load more episodes",
+    refresh: "↻ Refresh",
+    deleteBtn: "Delete",
+    emptyList: "No podcasts in your list.",
+    playError: "Playback unavailable",
+        tutorialHtml: `
+      <div class="info-page">
+        <div class="info-header">
+          <h2>Tutorial &amp; Help</h2>
+          <button type="button" class="btn-secondary" onclick="switchView('podcasts')">← Back to Podcasts</button>
+        </div>
+        <div class="info-card">
+          <h3>1. Add Custom Podcasts</h3>
+          <p>Click <strong>“+ Manage Feeds”</strong> in the overview, paste the RSS feed URL of your desired podcast, and click <strong>“+ Add”</strong>. The title is detected automatically if you leave the name field empty.</p>
+          <h3>2. Backup &amp; Transfer Your Collection</h3>
+          <p>Since your feeds are stored privately in your browser's local storage, you can download a backup file anytime via <strong>“+ Manage Feeds” → “↓ Backup (JSON)”</strong>.</p>
+          <h3>3. Migrate from Other Apps (OPML)</h3>
+          <p>Export your subscriptions from apps like AntennaPod, Pocket Casts, or Apple Podcasts as an <strong>.opml file</strong> and upload it directly via <strong>“↑ Import (JSON / OPML)”</strong>.</p>
+          <h3>4. Install Hörwerte as an App on Your Smartphone (PWA)</h3>
+          <p>You can install Hörwerte directly onto your home screen without an app store — complete with full-screen view and offline support:</p>
+          <p><strong>iPhone &amp; iPad (Safari):</strong> Tap the <strong>Share icon</strong> (square with an upward arrow) in the bottom bar, scroll down and tap <strong>“Add to Home Screen”</strong>, then confirm with <strong>“Add”</strong> in the top right.</p>
+          <p><strong>Android (Chrome, Edge &amp; Firefox):</strong> Tap the <strong>three-dot menu (⋮)</strong> in the top-right corner of your browser, select <strong>“Install app”</strong> or <strong>“Add to Home screen”</strong>, and confirm with <strong>“Install”</strong>.</p>
+        </div>
+      </div>
+    `,
+
+    aboutHtml: `
+      <div class="info-page">
+        <div class="info-header">
+          <h2>About Hörwerte</h2>
+          <button type="button" class="btn-secondary" onclick="switchView('podcasts')">← Back to Podcasts</button>
+        </div>
+        <div class="info-card">
+          <h3>Lightweight, Local &amp; Ad-Free</h3>
+          <p><strong>Hörwerte</strong> is a minimalist Progressive Web App (PWA) podcast reader built for speed, privacy, and ease of use.</p>
+          <h3>Your Data Stays Yours</h3>
+          <p>All your subscriptions, playback positions, and preferences are stored exclusively on your device (LocalStorage). No tracking, no ads, and no accounts required.</p>
+        </div>
+      </div>
+    `,
+    impressumHtml: `
+      <div class="info-page">
+        <div class="info-header">
+          <h2>Imprint / Legal Notice</h2>
+          <button type="button" class="btn-secondary" onclick="switchView('podcasts')">← Back to Podcasts</button>
+        </div>
+        <div class="info-card">
+          <h3>Information pursuant to § 5 DDG</h3>
+          <p>Your Name / Project Name<br>Street and Number<br>Postal Code &amp; City, Germany</p>
+          <h3>Contact</h3>
+          <p>Email: <strong>your-address@example.com</strong></p>
+        </div>
+      </div>
+    `
+  }
+};
+
+function t(key) {
+  return I18N[currentLang]?.[key] ?? I18N.de[key] ?? key;
+}
 function loadSavedPodcasts() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -47,7 +210,60 @@ const menuToggle = document.getElementById("menuToggle");
 const navDropdown = document.getElementById("navDropdown");
 
 let activePodcast = -1, cache = {}, visibleCount = 5, currentEpisodes = [], requestNumber = 0;
+let currentSpeed = 1, currentEpisodeMeta = null, lastSaveTime = 0;
 const PAGE_SIZE = 5;
+
+function applyTheme(theme) {
+  const isLight = Object.is(theme, "light");
+  document.body.classList.toggle("light-mode", isLight);
+  const btn = document.getElementById("themeToggle");
+  if (btn) btn.textContent = isLight ? "☾" : "☀";
+}
+
+function toggleTheme() {
+  const next = document.body.classList.contains("light-mode") ? "dark" : "light";
+  try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+  applyTheme(next);
+}
+
+function applyLanguage() {
+  document.documentElement.lang = currentLang;
+  const langBtn = document.getElementById("langToggle");
+  if (langBtn) langBtn.textContent = currentLang.toUpperCase();
+
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const key = el.getAttribute("data-i18n");
+    if (I18N[currentLang][key]) el.textContent = t(key);
+  });
+
+  const skipBtns = document.querySelectorAll(".skip-controls .skip-btn:not(.speed-btn)");
+  if (skipBtns[0]) skipBtns[0].textContent = t("skipBack");
+  if (skipBtns[1]) skipBtns[1].textContent = t("skipFwd");
+
+  const moreBtn = document.querySelector("#moreContainer button");
+  if (moreBtn) moreBtn.textContent = t("loadMore");
+
+  const refreshBtn = document.querySelector("#feedInfo button");
+  if (refreshBtn) refreshBtn.textContent = t("refresh");
+
+  const viewTutorial = document.getElementById("view-tutorial");
+  const viewAbout = document.getElementById("view-about");
+  const viewImpressum = document.getElementById("view-impressum");
+  if (viewTutorial) viewTutorial.innerHTML = t("tutorialHtml");
+  if (viewAbout) viewAbout.innerHTML = t("aboutHtml");
+  if (viewImpressum) viewImpressum.innerHTML = t("impressumHtml");
+
+  renderTabs();
+  if (!managePanel.hidden) renderFeedList();
+  if (Object.is(activePodcast, -1)) feedTitle.textContent = t("allTitle");
+  if (currentEpisodes.length) renderVisibleEpisodes();
+}
+
+function toggleLanguage() {
+  currentLang = Object.is(currentLang, "de") ? "en" : "de";
+  try { localStorage.setItem(LANG_KEY, currentLang); } catch (e) {}
+  applyLanguage();
+}
 
 function closeMenu() {
   navDropdown.hidden = true;
@@ -68,7 +284,7 @@ document.addEventListener("click", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") closeMenu();
+  if (Object.is(e.key, "Escape")) closeMenu();
 });
 
 function switchView(viewName) {
@@ -76,24 +292,24 @@ function switchView(viewName) {
   const views = ["podcasts", "tutorial", "about", "impressum"];
   views.forEach(v => {
     const el = document.getElementById("view-" + v);
-    if (el) el.hidden = v !== viewName;
+    if (el) el.hidden = !Object.is(v, viewName);
   });
   document.querySelectorAll(".nav-item").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.view === viewName);
+    btn.classList.toggle("active", Object.is(btn.dataset.view, viewName));
   });
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function renderTabs() {
   tabs.innerHTML = "";
   const allTab = document.createElement("button");
-  allTab.className = "tab" + (activePodcast === -1 ? " active" : "");
-  allTab.textContent = "Alle";
+  allTab.className = "tab" + (Object.is(activePodcast, -1) ? " active" : "");
+  allTab.textContent = t("allTab");
   allTab.addEventListener("click", showAll);
   tabs.appendChild(allTab);
 
   podcasts.forEach((p, i) => {
     const b = document.createElement("button");
-    b.className = "tab" + (activePodcast === i ? " active" : "");
+    b.className = "tab" + (Object.is(activePodcast, i) ? " active" : "");
     b.textContent = p.name;
     b.addEventListener("click", () => selectPodcast(i));
     tabs.appendChild(b);
@@ -101,7 +317,7 @@ function renderTabs() {
 
   const manageTab = document.createElement("button");
   manageTab.className = "tab manage-btn" + (!managePanel.hidden ? " active" : "");
-  manageTab.textContent = managePanel.hidden ? "+ Feeds verwalten" : "✕ Schließen";
+  manageTab.textContent = managePanel.hidden ? t("manageOpen") : t("manageClose");
   manageTab.addEventListener("click", toggleManagePanel);
   tabs.appendChild(manageTab);
 }
@@ -121,7 +337,7 @@ function toggleManagePanel() {
 function renderFeedList() {
   feedList.innerHTML = "";
   if (!podcasts.length) {
-    feedList.innerHTML = `<div style="color:var(--muted);font-size:12px;padding:6px 0">Keine Podcasts in der Liste.</div>`;
+    feedList.innerHTML = `<div style="color:var(--muted);font-size:12px;padding:6px 0">${t("emptyList")}</div>`;
     return;
   }
   podcasts.forEach((p, i) => {
@@ -140,7 +356,7 @@ function renderFeedList() {
 
     const delBtn = document.createElement("button");
     delBtn.className = "btn-delete";
-    delBtn.textContent = "Löschen";
+    delBtn.textContent = t("deleteBtn");
     delBtn.addEventListener("click", () => deletePodcast(i));
 
     item.append(info, delBtn);
@@ -162,14 +378,14 @@ function deletePodcast(index) {
   cache = newCache;
 
   renderFeedList();
-  manageMsg.innerHTML = `<div class="status" style="padding:4px 0 10px">„${removed.name}“ wurde entfernt.</div>`;
+  manageMsg.innerHTML = `<div class="status" style="padding:4px 0 10px">„${removed.name}“ entfernt.</div>`;
 
-  if (activePodcast === index) {
+  if (Object.is(activePodcast, index)) {
     showAll();
   } else {
     if (activePodcast > index) activePodcast--;
     renderTabs();
-    if (activePodcast === -1) showAll();
+    if (Object.is(activePodcast, -1)) showAll();
   }
 }
 
@@ -196,7 +412,7 @@ function exportFeeds() {
   a.download = `hoerwerte-feeds-${dateStr}.json`;
   a.click();
   URL.revokeObjectURL(url);
-  manageMsg.innerHTML = `<div class="status" style="padding:4px 0 10px;color:var(--accent)">✓ Backup mit ${podcasts.length} Feed(s) heruntergeladen.</div>`;
+  manageMsg.innerHTML = `<div class="status" style="padding:4px 0 10px;color:var(--accent)">✓ Backup (${podcasts.length} Feed(s)) heruntergeladen.</div>`;
 }
 
 function parseOpmlFeeds(xmlText) {
@@ -232,38 +448,38 @@ document.getElementById("importFileInput").addEventListener("change", async (e) 
     }
 
     if (!Array.isArray(list) || !list.length) {
-      manageMsg.innerHTML = `<div class="error-banner">In der Datei wurden keine Podcast-Feeds gefunden.</div>`;
+      manageMsg.innerHTML = `<div class="error-banner">Keine Podcast-Feeds in der Datei gefunden.</div>`;
       return;
     }
 
     let added = 0;
     for (const item of list) {
-      if (!item || typeof item.url !== "string") continue;
+      if (!item || !Object.is(typeof item.url, "string")) continue;
       const cleanUrl = item.url.trim();
       try {
         const u = new URL(cleanUrl);
         if (!["http:", "https:"].includes(u.protocol)) continue;
       } catch { continue; }
 
-      const exists = podcasts.some(p => p.url.toLowerCase() === cleanUrl.toLowerCase());
+      const exists = podcasts.some(p => Object.is(p.url.toLowerCase(), cleanUrl.toLowerCase()));
       if (!exists) {
-        const cleanName = (typeof item.name === "string" && item.name.trim()) ? item.name.trim() : new URL(cleanUrl).hostname;
+        const cleanName = (Object.is(typeof item.name, "string") && item.name.trim()) ? item.name.trim() : new URL(cleanUrl).hostname;
         podcasts.push({ name: cleanName, url: cleanUrl });
         added++;
       }
     }
 
     if (!added) {
-      manageMsg.innerHTML = `<div class="status" style="padding:4px 0 10px">Keine neuen Feeds gefunden (alle bereits in deiner Liste vorhanden).</div>`;
+      manageMsg.innerHTML = `<div class="status" style="padding:4px 0 10px">Keine neuen Feeds gefunden.</div>`;
       return;
     }
 
     savePodcasts();
     renderFeedList();
-    manageMsg.innerHTML = `<div class="status" style="padding:4px 0 10px;color:var(--accent)">✓ ${added} neue(r) Feed(s) erfolgreich importiert.</div>`;
+    manageMsg.innerHTML = `<div class="status" style="padding:4px 0 10px;color:var(--accent)">✓ ${added} neue(r) Feed(s) importiert.</div>`;
     showAll();
   } catch (err) {
-    manageMsg.innerHTML = `<div class="error-banner">Die Datei konnte nicht gelesen werden. Unterstützt werden JSON-Backups und OPML/XML-Exporte.</div>`;
+    manageMsg.innerHTML = `<div class="error-banner">Datei konnte nicht gelesen werden (JSON/OPML).</div>`;
   }
 });
 
@@ -277,13 +493,13 @@ document.getElementById("addFeedForm").addEventListener("submit", async (e) => {
   let name = nameInput.value.trim();
   if (!url) return;
 
-  if (podcasts.some(p => p.url.toLowerCase() === url.toLowerCase())) {
-    manageMsg.innerHTML = `<div class="error-banner">Dieser Feed ist bereits in deiner Liste vorhanden.</div>`;
+  if (podcasts.some(p => Object.is(p.url.toLowerCase(), url.toLowerCase()))) {
+    manageMsg.innerHTML = `<div class="error-banner">Dieser Feed ist bereits vorhanden.</div>`;
     return;
   }
 
   addBtn.disabled = true;
-  addBtn.textContent = "Prüfe Feed ...";
+  addBtn.textContent = "...";
   manageMsg.innerHTML = "";
 
   try {
@@ -297,17 +513,16 @@ document.getElementById("addFeedForm").addEventListener("submit", async (e) => {
     urlInput.value = "";
     nameInput.value = "";
     renderFeedList();
-    manageMsg.innerHTML = `<div class="status" style="padding:4px 0 10px;color:var(--accent)">✓ „${name}“ hinzugefügt (${parsed.items.length} Episoden).</div>`;
+    manageMsg.innerHTML = `<div class="status" style="padding:4px 0 10px;color:var(--accent)">✓ „${name}“ (${parsed.items.length} Episoden).</div>`;
     selectPodcast(newIndex);
   } catch (err) {
-    manageMsg.innerHTML = `<div class="error-banner">Der RSS-Feed konnte nicht geladen werden. Bitte prüfe die URL.</div>`;
+    manageMsg.innerHTML = `<div class="error-banner">RSS-Feed konnte nicht geladen werden.</div>`;
   } finally {
     addBtn.disabled = false;
-    addBtn.textContent = "+ Hinzufügen";
+    addBtn.textContent = "+";
   }
 });
-
-const elements = (n, name) => Array.from(n.getElementsByTagName("*")).filter(el => el.localName.toLowerCase() === name.toLowerCase());
+const elements = (n, name) => Array.from(n.getElementsByTagName("*")).filter(el => Object.is(el.localName.toLowerCase(), name.toLowerCase()));
 const firstElement = (n, name) => elements(n, name)[0] || null;
 const textValue = (n, name) => firstElement(n, name)?.textContent.trim() || "";
 const attribute = (n, name) => n?.getAttribute(name) || "";
@@ -324,8 +539,8 @@ function parseXmlFeed(xmlText) {
   const mapped = feedItems.map(item => {
     const enc = elements(item, "enclosure").find(el => attribute(el, "url"));
     const mc = elements(item, "content").find(el => attribute(el, "url"));
-    const audioLnk = elements(item, "link").find(el => attribute(el, "rel") === "enclosure" || (attribute(el, "type") || "").includes("audio"));
-    const webLnk = elements(item, "link").find(el => attribute(el, "href") && attribute(el, "rel") !== "enclosure");
+    const audioLnk = elements(item, "link").find(el => Object.is(attribute(el, "rel"), "enclosure") || (attribute(el, "type") || "").includes("audio"));
+    const webLnk = elements(item, "link").find(el => attribute(el, "href") && !Object.is(attribute(el, "rel"), "enclosure"));
 
     const audio = attribute(enc, "url") || attribute(mc, "url") || attribute(audioLnk, "href");
     const link = textValue(item, "link") || attribute(webLnk, "href") || "";
@@ -356,9 +571,9 @@ async function loadFeed(url) {
     try {
       const res = await fetch(proxy.prefix + enc);
       if (!res.ok) continue;
-      if (proxy.type === "json_items") {
+      if (Object.is(proxy.type, "json_items")) {
         const data = await res.json();
-        if (data.status === "ok" && Array.isArray(data.items)) {
+        if (Object.is(data.status, "ok") && Array.isArray(data.items)) {
           const chImg = data.feed?.image || "";
           return {
             feedTitle: data.feed?.title || "",
@@ -372,7 +587,7 @@ async function loadFeed(url) {
             }))
           };
         }
-      } else if (proxy.type === "json_contents") {
+      } else if (Object.is(proxy.type, "json_contents")) {
         const data = await res.json();
         if (data.contents) return parseXmlFeed(data.contents);
       } else {
@@ -383,20 +598,21 @@ async function loadFeed(url) {
   }
   throw new Error("Abruf fehlgeschlagen");
 }
+
 async function showAll() {
   const req = ++requestNumber;
   setActiveTab(-1);
-  feedTitle.textContent = "Alle Podcasts";
+  feedTitle.textContent = t("allTitle");
   episodes.innerHTML = ""; errorBox.innerHTML = ""; moreContainer.hidden = true;
   visibleCount = PAGE_SIZE;
 
   if (!podcasts.length) {
-    statusEl.textContent = "Keine Podcasts vorhanden. Klicke oben auf „+ Feeds verwalten“, um einen hinzuzufügen.";
-    feedInfoText.textContent = "0 Episoden";
+    statusEl.textContent = t("noPodcasts");
+    feedInfoText.textContent = t("episodesCount")(0, 0);
     return;
   }
 
-  statusEl.textContent = "⏳ Lade alle Podcast-Feeds ...";
+  statusEl.textContent = t("loadingAll");
   const failed = [];
   await Promise.allSettled(podcasts.map(async (p, i) => {
     if (!cache[i]) {
@@ -406,13 +622,13 @@ async function showAll() {
       } catch (e) { failed.push(p.name); }
     }
   }));
-  if (req !== requestNumber) return;
+  if (!Object.is(req, requestNumber)) return;
 
-  if (failed.length) errorBox.innerHTML = `<div class="error-banner">Hinweis: Folgende Feeds konnten gerade nicht abgerufen werden: ${failed.join(", ")}</div>`;
+  if (failed.length) errorBox.innerHTML = `<div class="error-banner">Hinweis / Note: ${failed.join(", ")}</div>`;
   currentEpisodes = [];
   podcasts.forEach((p, i) => (cache[i] || []).forEach(ep => currentEpisodes.push({ ...ep, podcastName: p.name })));
   currentEpisodes.sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
-  statusEl.textContent = currentEpisodes.length ? "" : "Keine Episoden verfügbar.";
+  statusEl.textContent = currentEpisodes.length ? "" : t("noEpisodes");
   if (currentEpisodes.length) renderVisibleEpisodes();
 }
 
@@ -423,25 +639,92 @@ async function selectPodcast(i) {
   feedTitle.textContent = podcasts[i].name;
   episodes.innerHTML = ""; errorBox.innerHTML = ""; moreContainer.hidden = true;
   visibleCount = PAGE_SIZE;
-  statusEl.textContent = "⏳ RSS-Feed wird geladen ...";
+  statusEl.textContent = t("loadingSingle");
   try {
     if (!cache[i]) {
       const res = await loadFeed(podcasts[i].url);
       cache[i] = res.items;
     }
-    if (req !== requestNumber) return;
+    if (!Object.is(req, requestNumber)) return;
     currentEpisodes = cache[i].map(ep => ({ ...ep, podcastName: podcasts[i].name })).sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
     statusEl.textContent = "";
     renderVisibleEpisodes();
   } catch (e) {
-    if (req === requestNumber) statusEl.textContent = "Feed konnte nicht geladen werden.";
+    if (Object.is(req, requestNumber)) statusEl.textContent = t("feedError");
   }
 }
+function savePlayerState(force = false) {
+  if (!currentEpisodeMeta || !audioPlayer.src) return;
+  const now = Date.now();
+  if (!force && now - lastSaveTime < 3000) return;
+  lastSaveTime = now;
+
+  try {
+    localStorage.setItem(PLAYER_STATE_KEY, JSON.stringify({
+      episode: currentEpisodeMeta,
+      currentTime: audioPlayer.currentTime || 0,
+      speed: currentSpeed
+    }));
+  } catch (e) {}
+}
+
+function restorePlayerState() {
+  try {
+    const raw = localStorage.getItem(PLAYER_STATE_KEY);
+    if (!raw) return;
+    const state = JSON.parse(raw);
+
+    if (state.speed && PLAYBACK_SPEEDS.includes(state.speed)) {
+      currentSpeed = state.speed;
+      audioPlayer.playbackRate = currentSpeed;
+      const speedBtn = document.getElementById("speedBtn");
+      if (speedBtn) speedBtn.textContent = currentSpeed.toFixed(2).replace(/\.00$/, ".0") + "x";
+    }
+
+    if (state.episode && state.episode.audio) {
+      currentEpisodeMeta = state.episode;
+      audioPlayer.src = state.episode.audio;
+      nowPlaying.textContent = "⏸ " + state.episode.podcastName + " – " + state.episode.title;
+      setupMediaSession(state.episode);
+
+      const resumeTime = Number(state.currentTime) || 0;
+      if (resumeTime > 0) {
+        audioPlayer.addEventListener("loadedmetadata", () => {
+          if (resumeTime < audioPlayer.duration - 5) {
+            audioPlayer.currentTime = resumeTime;
+          }
+        }, { once: true });
+      }
+    }
+  } catch (e) {}
+}
+
+function cycleSpeed() {
+  const nextIdx = (PLAYBACK_SPEEDS.indexOf(currentSpeed) + 1) % PLAYBACK_SPEEDS.length;
+  currentSpeed = PLAYBACK_SPEEDS[nextIdx];
+  audioPlayer.playbackRate = currentSpeed;
+  const speedBtn = document.getElementById("speedBtn");
+  if (speedBtn) speedBtn.textContent = currentSpeed.toFixed(2).replace(/\.00$/, ".0") + "x";
+  savePlayerState(true);
+}
+
+audioPlayer.addEventListener("timeupdate", () => savePlayerState(false));
+audioPlayer.addEventListener("pause", () => savePlayerState(true));
+audioPlayer.addEventListener("play", () => {
+  audioPlayer.playbackRate = currentSpeed;
+  if (currentEpisodeMeta) {
+    nowPlaying.textContent = "▶ " + currentEpisodeMeta.podcastName + " – " + currentEpisodeMeta.title;
+  }
+});
+audioPlayer.addEventListener("ended", () => {
+  try { localStorage.removeItem(PLAYER_STATE_KEY); } catch (e) {}
+});
 
 function skipAudio(seconds) {
   if (!audioPlayer.src) return;
   const duration = isFinite(audioPlayer.duration) ? audioPlayer.duration : Infinity;
   audioPlayer.currentTime = Math.max(0, Math.min(duration, audioPlayer.currentTime + seconds));
+  savePlayerState(true);
 }
 
 function setupMediaSession(ep) {
@@ -459,6 +742,8 @@ function setupMediaSession(ep) {
 function renderVisibleEpisodes() {
   episodes.innerHTML = "";
   const visible = currentEpisodes.slice(0, visibleCount);
+  const locale = Object.is(currentLang, "en") ? "en-US" : "de-DE";
+
   visible.forEach(ep => {
     const art = document.createElement("article"); art.className = "episode";
     const img = document.createElement("img"); img.className = "cover"; img.alt = "Cover"; img.loading = "lazy";
@@ -470,7 +755,7 @@ function renderVisibleEpisodes() {
     const h3 = document.createElement("h3"); h3.textContent = ep.title;
     const dt = document.createElement("div"); dt.className = "date";
     const pd = new Date(ep.date);
-    dt.textContent = ep.date ? (!isNaN(pd) ? pd.toLocaleDateString("de-DE") : ep.date) : "Datum unbekannt";
+    dt.textContent = ep.date ? (!isNaN(pd) ? pd.toLocaleDateString(locale) : ep.date) : t("unknownDate");
 
     const desc = document.createElement("div"); desc.className = "description";
     const clean = new DOMParser().parseFromString(ep.description || "", "text/html").body.textContent || "";
@@ -478,31 +763,43 @@ function renderVisibleEpisodes() {
 
     const act = document.createElement("div"); act.className = "actions";
     if (ep.audio) {
-      const btn = document.createElement("button"); btn.className = "play-button"; btn.textContent = "▶ Anhören";
+      const btn = document.createElement("button"); btn.className = "play-button"; btn.textContent = t("listenBtn");
       btn.addEventListener("click", () => {
+        currentEpisodeMeta = {
+          title: ep.title,
+          podcastName: ep.podcastName,
+          audio: ep.audio,
+          image: ep.image || ""
+        };
         audioPlayer.src = ep.audio;
+        audioPlayer.playbackRate = currentSpeed;
         nowPlaying.textContent = "▶ " + ep.podcastName + " – " + ep.title;
         setupMediaSession(ep);
-        audioPlayer.play().catch(() => { nowPlaying.textContent = "Wiedergabe nicht möglich"; });
+        savePlayerState(true);
+        audioPlayer.play().catch(() => { nowPlaying.textContent = t("playError"); });
       });
       act.appendChild(btn);
     } else {
-      const badge = document.createElement("span"); badge.className = "meta-badge"; badge.textContent = "Nur Metadaten";
+      const badge = document.createElement("span"); badge.className = "meta-badge"; badge.textContent = t("metaOnly");
       act.appendChild(badge);
     }
 
     if (ep.link) {
-      const a = document.createElement("a"); a.className = "link-button"; a.href = ep.link; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "↗ Zur Folge";
+      const a = document.createElement("a"); a.className = "link-button"; a.href = ep.link; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = t("toEpisode");
       act.appendChild(a);
     }
 
     c.append(lbl, h3, dt, desc, act); art.append(img, c); episodes.appendChild(art);
   });
-  feedInfoText.textContent = `${visible.length} von ${currentEpisodes.length} Episoden`;
+  feedInfoText.textContent = t("episodesCount")(visible.length, currentEpisodes.length);
   moreContainer.hidden = visibleCount >= currentEpisodes.length;
 }
 
 function loadMore() { visibleCount += PAGE_SIZE; renderVisibleEpisodes(); }
-async function refreshAll() { cache = {}; activePodcast === -1 ? await showAll() : await selectPodcast(activePodcast); }
+async function refreshAll() { cache = {}; Object.is(activePodcast, -1) ? await showAll() : await selectPodcast(activePodcast); }
+
+applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+applyLanguage();
 showAll();
+restorePlayerState();
 
