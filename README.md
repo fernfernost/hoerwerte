@@ -12,4 +12,4 @@ Use via GitHub Pages
 2. Click "+ Feeds verwalten" to add custom RSS feeds or import an OPML/JSON file.
 3. Optional: Install the site as a PWA through your browser menu ("Add to Home Screen" or "Install App").
 
-Created by fernfernost.
+* **Development:** Built by **fernfernost** with AI-assisted coding and refactoring.
