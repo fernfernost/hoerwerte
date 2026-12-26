@@ -13,3 +13,4 @@ Use via GitHub Pages
 3. Optional: Install the site as a PWA through your browser menu ("Add to Home Screen" or "Install App").
 
 * **Development:** Built by **fernfernost** with AI-assisted coding and refactoring.
+<img width="636" height="1280" alt="photo_2026-12-26_02-35-45" src="https://github.com/user-attachments/assets/a3e0888e-f6bd-4218-9198-292522c899f6" />
