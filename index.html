@@ -1,137 +1,115 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101114">
-<title>Hörwerte – Podcast Reader</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgcng9IjIyIiBmaWxsPSIjMDAwMDAwIi8+PHRleHQgeD0iNTAiIHk9IjY4IiBmb250LWZhbWlseT0ic3lzdGVtLXVpLHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI4MDAiIGZvbnQtc2l6ZT0iNTgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmMWYxZjMiPkg8dHNwYW4gZmlsbD0iI2M0YTZmZiI+LjwvdHNwYW4+PC90ZXh0Pjwvc3ZnPg==">
-<link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="assets/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#101114">
+  <title>Hörwerte. – Podcast Reader</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon-512.png">
+  <link rel="apple-touch-icon" href="icon-512.png">
+  <link rel="stylesheet" href="assets/style.css">
 </head>
-
 <body>
-<a href="#feedTitle" class="skip-link" id="skipLink">Direkt zu den Episoden springen</a>
-<div class="container">
-<header class="top-header">
-  <div class="brand-block" onclick="switchView('podcasts')" style="cursor:pointer">
-    <h1 class="logo">Hör<span>werte</span>.</h1>
-    <div class="subtitle">Version 5.4x-beta by fernfernost</div>
-  </div>
-  
-  <div class="header-actions">
-    <button type="button" class="header-icon-btn" id="langToggle" onclick="toggleLanguage()" aria-label="Sprache wechseln" title="Sprache wechseln (DE/EN)">DE</button>
-    <button type="button" class="header-icon-btn" id="themeToggle" onclick="toggleTheme()" aria-label="Farbschema wechseln" title="Hell / Dunkel wechseln">☀</button>
-    
-    <div class="menu-wrapper">
-      <button type="button" class="menu-toggle" id="menuToggle" aria-label="Menü öffnen" aria-expanded="false">☰</button>
-      <nav class="nav-dropdown" id="navDropdown" hidden>
-        <button type="button" class="nav-item active" data-view="podcasts" data-i18n="navPodcasts" onclick="switchView('podcasts')">Podcasts</button>
-        <button type="button" class="nav-item" data-view="tutorial" data-i18n="navTutorial" onclick="switchView('tutorial')">Tutorial</button>
-        <button type="button" class="nav-item" data-view="about" data-i18n="navAbout" onclick="switchView('about')">About</button>
-        <button type="button" class="nav-item" data-view="impressum" data-i18n="navImpressum" onclick="switchView('impressum')">Impressum</button>
-      </nav>
-    </div>
-  </div>
-</header>
+  <a href="#feedTitle" class="skip-link" id="skipLink">Direkt zu den Episoden springen</a>
 
-
-
-  <main id="view-podcasts">
-    <nav class="tabs" id="tabs"></nav>
-
-    <section class="manage-panel" id="managePanel" hidden>
-      <div class="manage-title">Podcast-Feeds verwalten</div>
-      <form class="add-form" id="addFeedForm">
-        <input type="url" id="feedUrlInput" placeholder="RSS-Feed-URL (https://...)" required>
-        <input type="text" id="feedNameInput" placeholder="Name (optional – wird sonst geladen)">
-        <button type="submit" class="btn-primary" id="addFeedBtn">+ Hinzufügen</button>
-      </form>
-      <div id="manageMsg"></div>
-      <div class="feed-list" id="feedList"></div>
-      <div class="manage-footer">
-        <div class="manage-actions">
-          <button type="button" class="btn-secondary" onclick="exportFeeds()">↓ Backup (JSON)</button>
-          <button type="button" class="btn-secondary" onclick="document.getElementById('importFileInput').click()">↑ Import (JSON / OPML)</button>
-          <input type="file" id="importFileInput" accept=".json,.opml,.xml,application/json,text/xml,application/xml,text/x-opml" hidden>
-        </div>
-        <button type="button" class="btn-reset" onclick="resetFeeds()">Standardliste wiederherstellen</button>
+  <div class="container">
+    <header class="top-header">
+      <div class="brand-block" onclick="switchView('podcasts')">
+        <h1 class="logo">Hör<span>werte</span>.</h1>
+        <div class="subtitle">Version 5.6x-beta by fernfernost</div>
       </div>
-    </section>
 
-    <div class="section-title" id="feedTitle">Alle Podcasts</div>
-    <div class="feed-info" id="feedInfo">
-      <span>Neueste Episoden aus allen Quellen</span>
-      <button class="refresh" onclick="refreshAll()">↻ Aktualisieren</button>
-    </div>
-    <div id="status" class="status">Podcasts werden geladen ...</div>
-    <div id="errorBox"></div>
-    <div id="episodes"></div>
-    <div class="more-container" id="moreContainer" hidden>
-      <button class="more-button" id="moreButton" onclick="loadMore()">Weitere 5 laden ↓</button>
-    </div>
-  </main>
+      <div class="header-actions">
+        <button type="button" class="header-icon-btn" id="langToggle" onclick="toggleLanguage()" aria-label="Sprache wechseln: Aktuell Deutsch" title="Sprache wechseln (DE/EN)">DE</button>
+        <button type="button" class="header-icon-btn" id="themeToggle" onclick="toggleTheme()" aria-label="Farbschema wechseln: Aktuell Dunkelmodus" title="Hell / Dunkel wechseln">☀</button>
 
-  <section id="view-tutorial" class="info-page" hidden>
-    <div class="info-header">
-      <h2>Tutorial & Hilfe</h2>
-      <button type="button" class="btn-secondary" onclick="switchView('podcasts')">← Zurück zu den Podcasts</button>
-    </div>
-    <div class="info-card">
-      <h3>1. Eigene Podcasts hinzufügen</h3>
-      <p>Klicke in der Übersicht auf <strong>„+ Feeds verwalten“</strong>, füge die RSS-Feed-URL deines gewünschten Podcasts ein und klicke auf <strong>„+ Hinzufügen“</strong>. Der Name wird automatisch erkannt, falls du das Feld leer lässt.</p>
-      <h3>2. Sammlung sichern & übertragen</h3>
-      <p>Da deine Feeds datenschutzfreundlich nur lokal in deinem Browser gespeichert werden, kannst du unter <strong>„+ Feeds verwalten“ → „↓ Backup (JSON)“</strong> jederzeit eine Sicherungsdatei herunterladen.</p>
-      <h3>3. Aus anderen Apps umziehen (OPML)</h3>
-      <p>Exportiere deine Abos in Apps wie AntennaPod, Pocket Casts oder Apple Podcasts als <strong>.opml</strong>-Datei und lade sie über <strong>„↑ Import (JSON / OPML)“</strong> direkt in Hörwerte hoch.</p>
-    </div>
-  </section>
+        <div class="menu-wrapper">
+          <button type="button" class="menu-toggle" id="menuToggle" aria-label="Hauptmenü" aria-expanded="false">☰</button>
+          <nav class="nav-dropdown" id="navDropdown" hidden>
+            <button type="button" class="nav-item active" data-view="podcasts" data-i18n="navPodcasts" onclick="switchView('podcasts')">Podcasts</button>
+            <button type="button" class="nav-item" data-view="tutorial" data-i18n="navTutorial" onclick="switchView('tutorial')">Tutorial</button>
+            <button type="button" class="nav-item" data-view="about" data-i18n="navAbout" onclick="switchView('about')">About</button>
+            <button type="button" class="nav-item" data-view="impressum" data-i18n="navImpressum" onclick="switchView('impressum')">Impressum</button>
+          </nav>
+        </div>
+      </div>
+    </header>
 
-  <section id="view-about" class="info-page" hidden>
-    <div class="info-header">
-      <h2>About Hörwerte.</h2>
-      <button type="button" class="btn-secondary" onclick="switchView('podcasts')">← Zurück zu den Podcasts</button>
-    </div>
-    <div class="info-card">
-      <p><strong>Hörwerte.</strong> ist ein schlanker, werbefreier Podcast-Reader direkt für den Browser – ohne Tracking, ohne Benutzerkonto und ohne Cloud-Zwang.</p>
-      <p>Alle abonnierten RSS-Feeds bleiben ausschließlich auf deinem eigenen Gerät gespeichert.</p>
-    </div>
-  </section>
+    <main>
+      <section id="view-podcasts">
+        <div class="tabs" id="tabs" role="tablist" aria-label="Podcast-Auswahl"></div>
 
-  <section id="view-impressum" class="info-page" hidden>
-    <div class="info-header">
-      <h2>Impressum</h2>
-      <button type="button" class="btn-secondary" onclick="switchView('podcasts')">← Zurück zu den Podcasts</button>
-    </div>
-    <div class="info-card">
-      <p><strong>Angaben gemäß § 5 DDG:</strong></p>
-      <p>Dein Name / Projektname<br>
-      Straße und Hausnummer<br>
-      PLZ Ort</p>
-      <p><strong>Kontakt:</strong><br>
-      E-Mail: hoerwerte@beispiel.de</p>
-    </div>
-  </section>
-</div>
+        <div class="manage-panel" id="managePanel" hidden>
+          <h2 class="manage-title">Podcasts suchen &amp; verwalten</h2>
 
-<div class="player">
-  <div class="player-inner">
-    <div class="now-playing" id="nowPlaying">Keine Episode ausgewählt</div>
-    <audio id="audioPlayer" controls preload="none"></audio>
-    <div class="skip-controls">
-  <button type="button" class="skip-btn" onclick="skipAudio(-30)">↺ 30 Sek. zurück</button>
-  <button type="button" class="skip-btn speed-btn" id="speedBtn" onclick="cycleSpeed()">1.0x</button>
-  <button type="button" class="skip-btn" onclick="skipAudio(30)">30 Sek. vor ↻</button>
-</div>
+          <form class="add-form" id="podcastSearchForm" role="search">
+            <input type="search" id="podcastSearchInput" placeholder="Podcast suchen (z. B. Reflektor) ..." aria-label="Nach Podcasts im Verzeichnis suchen" required>
+            <button type="submit" class="btn-secondary" id="podcastSearchBtn">🔍 Suchen</button>
+          </form>
+          <div id="searchResults" class="search-results" role="region" aria-live="polite" aria-label="Podcast-Suchergebnisse"></div>
+
+          <form class="add-form" id="addFeedForm">
+            <input type="url" id="feedUrlInput" placeholder="RSS-Feed-URL direkt einfügen (https://...)" aria-label="RSS-Feed-URL" required>
+            <input type="text" id="feedNameInput" placeholder="Name (optional)" aria-label="Podcast-Name (optional)">
+            <button type="submit" class="btn-primary" id="addFeedBtn" aria-label="RSS-Feed hinzufügen">+</button>
+          </form>
+          <div id="manageMsg" role="status" aria-live="polite"></div>
+          <div class="feed-list" id="feedList"></div>
+
+          <div class="manage-footer">
+            <div class="manage-actions">
+              <button type="button" class="btn-secondary" onclick="exportFeeds()">↓ Backup (JSON)</button>
+              <label class="btn-secondary" style="cursor:pointer">
+                ↑ Import (JSON / OPML)
+                <input type="file" id="importFileInput" accept=".json,.opml,.xml,application/json,text/xml" hidden>
+              </label>
+            </div>
+            <button type="button" class="btn-reset" onclick="resetFeeds()">Standardliste</button>
+          </div>
+        </div>
+
+        <h2 class="section-title" id="feedTitle" tabindex="-1">Alle Podcasts</h2>
+        <div class="feed-info" id="feedInfo">
+          <span>0 Episoden</span>
+          <button type="button" class="refresh" onclick="refreshAll()">↻ Aktualisieren</button>
+        </div>
+
+        <div id="errorBox" role="alert" aria-live="assertive"></div>
+        <div id="status" class="status" role="status" aria-live="polite"></div>
+        <div class="episodes" id="episodes"></div>
+
+        <div class="more-container" id="moreContainer" hidden>
+          <button type="button" class="more-button" onclick="loadMore()">Weitere Episoden laden</button>
+        </div>
+      </section>
+
+      <section id="view-tutorial" hidden></section>
+      <section id="view-about" hidden></section>
+      <section id="view-impressum" hidden></section>
+    </main>
   </div>
-</div>
 
-<script src="assets/app.js"></script>
-<script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js');
-  }
-</script>
+  <div class="player" role="region" aria-label="Audio-Player" id="playerRegion">
+    <div class="player-inner">
+      <div id="nowPlaying" class="now-playing" aria-live="polite">Keine Episode ausgewählt</div>
+      <audio id="audioPlayer" controls preload="none" aria-label="Podcast-Wiedergabe"></audio>
+      <div class="skip-controls">
+        <button type="button" class="skip-btn" onclick="skipAudio(-30)">↺ 30 Sek. zurück</button>
+        <button type="button" class="skip-btn speed-btn" id="speedBtn" onclick="cycleSpeed()" aria-live="polite" aria-label="Wiedergabegeschwindigkeit: 1.0x">1.0x</button>
+        <button type="button" class="skip-btn" onclick="skipAudio(30)">30 Sek. vor ↻</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>
 

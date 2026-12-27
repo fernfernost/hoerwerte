@@ -49,6 +49,16 @@ const I18N = {
     deleteFeedLabel: (name) => `Podcast ${name} aus der Liste löschen`,
     listenEpLabel: (pod, title) => `Anhören: ${pod} – ${title}`,
     linkEpLabel: (title) => `Webseite zur Folge öffnen: ${title}`,
+    podSearchPlaceholder: "Podcast suchen (z. B. Reflektor) ...",
+    podSearchAria: "Nach Podcasts im Verzeichnis suchen",
+    podSearchBtn: "🔍 Suchen",
+    podSearching: "⏳ Suche nach Podcasts ...",
+    podNoResults: "Keine Podcasts gefunden.",
+    podSearchError: "Suche fehlgeschlagen. Bitte erneut versuchen.",
+    podAddBtn: "+ Abo",
+    podAddedBtn: "✓ Abonniert",
+    podAddAria: (name) => `Podcast ${name} abonnieren`,
+    podResultsLabel: "Podcast-Suchergebnisse",
     tutorialHtml: `
       <div class="info-page">
         <div class="info-header">
@@ -57,7 +67,7 @@ const I18N = {
         </div>
         <div class="info-card">
           <h3>1. Eigene Podcasts hinzufügen</h3>
-          <p>Klicke in der Übersicht auf <strong>„+ Feeds verwalten“</strong>, füge die RSS-Feed-URL deines gewünschten Podcasts ein und klicke auf <strong>„+ Hinzufügen“</strong>. Der Name wird automatisch erkannt, falls du das Feld leer lässt.</p>
+          <p>Klicke in der Übersicht auf <strong>„+ Feeds verwalten“</strong>, suche oben direkt nach einem Podcast-Namen oder füge eine RSS-Feed-URL ein.</p>
           <h3>2. Sammlung sichern &amp; übertragen</h3>
           <p>Da deine Feeds datenschutzfreundlich nur lokal in deinem Browser gespeichert werden, kannst du unter <strong>„+ Feeds verwalten“ → „↓ Backup (JSON)“</strong> jederzeit eine Sicherungsdatei herunterladen.</p>
           <h3>3. Aus anderen Apps umziehen (OPML)</h3>
@@ -135,6 +145,16 @@ const I18N = {
     deleteFeedLabel: (name) => `Delete podcast ${name} from list`,
     listenEpLabel: (pod, title) => `Listen: ${pod} – ${title}`,
     linkEpLabel: (title) => `Open episode webpage: ${title}`,
+    podSearchPlaceholder: "Search podcasts (e.g. Reflektor) ...",
+    podSearchAria: "Search podcasts in directory",
+    podSearchBtn: "🔍 Search",
+    podSearching: "⏳ Searching podcasts ...",
+    podNoResults: "No podcasts found.",
+    podSearchError: "Search failed. Please try again.",
+    podAddBtn: "+ Subscribe",
+    podAddedBtn: "✓ Subscribed",
+    podAddAria: (name) => `Subscribe to podcast ${name}`,
+    podResultsLabel: "Podcast search results",
     tutorialHtml: `
       <div class="info-page">
         <div class="info-header">
@@ -143,7 +163,7 @@ const I18N = {
         </div>
         <div class="info-card">
           <h3>1. Add Custom Podcasts</h3>
-          <p>Click <strong>“+ Manage Feeds”</strong> in the overview, paste the RSS feed URL of your desired podcast, and click <strong>“+ Add”</strong>. The title is detected automatically if you leave the name field empty.</p>
+          <p>Click <strong>“+ Manage Feeds”</strong> in the overview, search directly by podcast name at the top, or paste an RSS feed URL.</p>
           <h3>2. Backup &amp; Transfer Your Collection</h3>
           <p>Since your feeds are stored privately in your browser's local storage, you can download a backup file anytime via <strong>“+ Manage Feeds” → “↓ Backup (JSON)”</strong>.</p>
           <h3>3. Migrate from Other Apps (OPML)</h3>
@@ -276,6 +296,16 @@ function applyLanguage() {
     const formatted = currentSpeed.toFixed(2).replace(/\.00$/, ".0");
     speedBtn.setAttribute("aria-label", t("speedLabel")(formatted));
   }
+
+  const podSearchInput = document.getElementById("podcastSearchInput");
+  const podSearchBtn = document.getElementById("podcastSearchBtn");
+  const searchResults = document.getElementById("searchResults");
+  if (podSearchInput) {
+    podSearchInput.placeholder = t("podSearchPlaceholder");
+    podSearchInput.setAttribute("aria-label", t("podSearchAria"));
+  }
+  if (podSearchBtn) podSearchBtn.textContent = t("podSearchBtn");
+  if (searchResults) searchResults.setAttribute("aria-label", t("podResultsLabel"));
 
   document.querySelectorAll("[data-i18n]").forEach(el => {
     const key = el.getAttribute("data-i18n");
@@ -532,6 +562,150 @@ document.getElementById("importFileInput").addEventListener("change", async (e) 
     manageMsg.innerHTML = `<div class="error-banner">Datei konnte nicht gelesen werden (JSON/OPML).</div>`;
   }
 });
+const ITUNES_SEARCH_PREFIX = d("aHR0cHM6Ly9pdHVuZXMuYXBwbGUuY29tL3NlYXJjaD9tZWRpYT1wb2RjYXN0JmVudGl0eT1wb2RjYXN0JmxpbWl0PTYmY291bnRyeT0=");
+
+function fetchItunesJsonp(apiUrl) {
+  return new Promise((resolve, reject) => {
+    const cbName = "hwSearchCb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+    const script = document.createElement("script");
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error("JSONP timeout"));
+    }, 5000);
+
+    function cleanup() {
+      clearTimeout(timer);
+      delete window[cbName];
+      script.remove();
+    }
+
+    window[cbName] = (data) => {
+      cleanup();
+      resolve(data);
+    };
+
+    script.onerror = () => {
+      cleanup();
+      reject(new Error("JSONP error"));
+    };
+
+    script.src = apiUrl + "&callback=" + cbName;
+    document.body.appendChild(script);
+  });
+}
+
+async function fetchItunesSearch(apiUrl) {
+  try {
+    const jsonpData = await fetchItunesJsonp(apiUrl);
+    if (jsonpData && Array.isArray(jsonpData.results)) return jsonpData;
+  } catch (e) {}
+
+  try {
+    const direct = await fetch(apiUrl);
+    if (direct.ok) return await direct.json();
+  } catch (e) {}
+
+  const enc = encodeURIComponent(apiUrl);
+  for (const proxy of PROXIES) {
+    if (Object.is(proxy.type, "json_items")) continue;
+    try {
+      const res = await fetch(proxy.prefix + enc);
+      if (!res.ok) continue;
+      if (Object.is(proxy.type, "json_contents")) {
+        const wrapper = await res.json();
+        if (wrapper.contents) return JSON.parse(wrapper.contents);
+      } else {
+        return await res.json();
+      }
+    } catch (e) {}
+  }
+  throw new Error("Search unreachable");
+}
+
+
+document.getElementById("podcastSearchForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = document.getElementById("podcastSearchInput");
+  const btn = document.getElementById("podcastSearchBtn");
+  const resultsBox = document.getElementById("searchResults");
+  const query = input.value.trim();
+  if (!query) return;
+
+  btn.disabled = true;
+  resultsBox.innerHTML = `<div class="status" style="padding:4px 0">${t("podSearching")}</div>`;
+
+  try {
+    const country = Object.is(currentLang, "de") ? "DE" : "US";
+    const apiUrl = ITUNES_SEARCH_PREFIX + country + "&term=" + encodeURIComponent(query);
+    const data = await fetchItunesSearch(apiUrl);
+    const hits = (data.results || []).filter(item => item.feedUrl);
+
+    resultsBox.innerHTML = "";
+    if (!hits.length) {
+      resultsBox.innerHTML = `<div class="status" style="padding:4px 0">${t("podNoResults")}</div>`;
+      return;
+    }
+
+    hits.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "search-item";
+
+      const img = document.createElement("img");
+      img.className = "search-cover";
+      img.alt = "";
+      img.loading = "lazy";
+      if (item.artworkUrl100) img.src = item.artworkUrl100;
+      img.onerror = () => { img.style.display = "none"; };
+
+      const info = document.createElement("div");
+      info.className = "search-info";
+      const title = document.createElement("div");
+      title.className = "search-title";
+      title.textContent = item.collectionName || "Podcast";
+      const author = document.createElement("div");
+      author.className = "search-author";
+      author.textContent = item.artistName || "";
+      info.append(title, author);
+
+      const alreadyAdded = podcasts.some(p => Object.is(p.url.toLowerCase(), item.feedUrl.toLowerCase()));
+      const addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "btn-add-search";
+      addBtn.textContent = alreadyAdded ? t("podAddedBtn") : t("podAddBtn");
+      addBtn.disabled = alreadyAdded;
+      addBtn.setAttribute("aria-label", t("podAddAria")(item.collectionName || "Podcast"));
+
+      addBtn.addEventListener("click", async () => {
+        addBtn.disabled = true;
+        addBtn.textContent = "...";
+        manageMsg.innerHTML = "";
+        try {
+          const parsed = await loadFeed(item.feedUrl);
+          const newName = item.collectionName || parsed.feedTitle || new URL(item.feedUrl).hostname;
+          const newIndex = podcasts.length;
+          podcasts.push({ name: newName, url: item.feedUrl });
+          cache[newIndex] = parsed.items;
+          savePodcasts();
+          renderFeedList();
+          addBtn.textContent = t("podAddedBtn");
+          manageMsg.innerHTML = `<div class="status" style="padding:4px 0 10px;color:var(--accent)">✓ „${newName}“ (${parsed.items.length} Episoden).</div>`;
+          selectPodcast(newIndex);
+        } catch (err) {
+          addBtn.disabled = false;
+          addBtn.textContent = t("podAddBtn");
+          manageMsg.innerHTML = `<div class="error-banner">${t("feedError")}</div>`;
+        }
+      });
+
+      row.append(img, info, addBtn);
+      resultsBox.appendChild(row);
+    });
+  } catch (err) {
+    resultsBox.innerHTML = `<div class="error-banner">${t("podSearchError")}</div>`;
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 document.getElementById("addFeedForm").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -703,7 +877,6 @@ async function selectPodcast(i) {
     if (Object.is(req, requestNumber)) statusEl.textContent = t("feedError");
   }
 }
-
 function savePlayerState(force = false) {
   if (!currentEpisodeMeta || !audioPlayer.src) return;
   const now = Date.now();
