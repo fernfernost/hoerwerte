@@ -67,7 +67,7 @@ body.light-mode .btn-primary{color:#ffffff}
 body.light-mode .btn-add-search{color:#ffffff}
 .btn-add-search:disabled{background:var(--surface);color:var(--muted);border:1px solid var(--border);cursor:default}
 
-.feed-list{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;padding-right:4px}
+.feed-list{display:flex;flex-direction:column;gap:8px;}
 .feed-item{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface2);padding:8px 12px;border-radius:10px;font-size:12px}
 .feed-item-info{min-width:0;flex:1}
 .feed-item-name{font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -147,4 +147,11 @@ body.light-mode .skip-btn:hover,body.light-mode .skip-btn:active{background:var(
 .episode.is-played:hover{opacity:1}
 .played-badge{font-size:11px;font-weight:600;color:var(--accent);background:rgba(196,166,255,.14);border:1px solid rgba(196,166,255,.3);padding:5px 10px;border-radius:12px}
 body.light-mode .played-badge{background:rgba(120,72,232,.1);border-color:rgba(120,72,232,.25)}
+/* Löschen-Button (X) im Suchfeld */
+.search-input-wrap{position:relative;flex:1;min-width:180px;display:flex;align-items:center}
+.search-input-wrap input{width:100%;padding-right:34px}
+.search-input-wrap input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.search-clear-btn{position:absolute;right:6px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;background:transparent;border:none;border-radius:6px;color:var(--muted);font-size:12px;cursor:pointer;padding:0;transition:.15s;touch-action:manipulation}
+.search-clear-btn[hidden]{display:none}
+.search-clear-btn:hover{background:var(--surface2);color:var(--text)}
 

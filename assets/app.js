@@ -88,6 +88,7 @@ const I18N = {
     linkEpLabel: (title) => `Webseite zur Folge öffnen: ${title}`,
     podSearchPlaceholder: "Podcast suchen (z. B. Reflektor) ...",
     podSearchAria: "Nach Podcasts im Verzeichnis suchen",
+    podSearchClearAria: "Suchfeld und Suchergebnisse löschen",
     podSearchBtn: "🔍 Suchen",
     podSearching: "⏳ Suche nach Podcasts ...",
     podNoResults: "Keine Podcasts gefunden.",
@@ -188,8 +189,9 @@ const I18N = {
     resumeEpLabel: (pod, title, pct) => `Resume at ${pct} percent: ${pod} – ${title}`,
     playedEpLabel: (pod, title) => `Already played, listen again: ${pod} – ${title}`,
     linkEpLabel: (title) => `Open episode webpage: ${title}`,
-    podSearchPlaceholder: "Search podcasts (e.g. Reflektor) ...",
+    podSearchPlaceholder: "Search podcasts ...",
     podSearchAria: "Search podcasts in directory",
+    podSearchClearAria: "Clear search field and search results",
     podSearchBtn: "🔍 Search",
     podSearching: "⏳ Searching podcasts ...",
     podNoResults: "No podcasts found.",
@@ -343,11 +345,13 @@ function applyLanguage() {
 
   const podSearchInput = document.getElementById("podcastSearchInput");
   const podSearchBtn = document.getElementById("podcastSearchBtn");
+  const podSearchClear = document.getElementById("podcastSearchClear");
   const searchResults = document.getElementById("searchResults");
   if (podSearchInput) {
     podSearchInput.placeholder = t("podSearchPlaceholder");
     podSearchInput.setAttribute("aria-label", t("podSearchAria"));
   }
+  if (podSearchClear) podSearchClear.setAttribute("aria-label", t("podSearchClearAria"));
   if (podSearchBtn) podSearchBtn.textContent = t("podSearchBtn");
   if (searchResults) searchResults.setAttribute("aria-label", t("podResultsLabel"));
 
@@ -693,6 +697,26 @@ async function fetchItunesSearch(apiUrl) {
     } catch (e) {}
   }
   throw new Error("Search unreachable");
+}
+
+const podSearchInputEl = document.getElementById("podcastSearchInput");
+const podSearchClearEl = document.getElementById("podcastSearchClear");
+
+function clearPodcastSearch() {
+  if (podSearchInputEl) {
+    podSearchInputEl.value = "";
+    podSearchInputEl.focus();
+  }
+  if (podSearchClearEl) podSearchClearEl.hidden = true;
+  const resultsBox = document.getElementById("searchResults");
+  if (resultsBox) resultsBox.innerHTML = "";
+}
+
+if (podSearchInputEl && podSearchClearEl) {
+  podSearchInputEl.addEventListener("input", () => {
+    podSearchClearEl.hidden = podSearchInputEl.value.length === 0;
+  });
+  podSearchClearEl.addEventListener("click", clearPodcastSearch);
 }
 
 document.getElementById("podcastSearchForm").addEventListener("submit", async (e) => {

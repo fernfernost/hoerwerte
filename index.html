@@ -50,9 +50,13 @@
 
   <div id="subViewAdd" role="tabpanel" aria-labelledby="subTabAdd">
     <form class="add-form" id="podcastSearchForm" role="search">
-      <input type="search" id="podcastSearchInput" placeholder="Podcast suchen (z. B. Reflektor) ..." aria-label="Nach Podcasts im Verzeichnis suchen" required>
-      <button type="submit" class="btn-secondary" id="podcastSearchBtn">🔍 Suchen</button>
-    </form>
+  <div class="search-input-wrap">
+    <input type="search" id="podcastSearchInput" placeholder="Podcast suchen (z. B. Reflektor) ..." aria-label="Nach Podcasts im Verzeichnis suchen" required>
+    <button type="button" class="search-clear-btn" id="podcastSearchClear" aria-label="Suche löschen" hidden>✕</button>
+  </div>
+  <button type="submit" class="btn-secondary" id="podcastSearchBtn">🔍 Suchen</button>
+</form>
+
     <div id="searchResults" class="search-results" role="region" aria-live="polite" aria-label="Podcast-Suchergebnisse"></div>
 
     <form class="add-form" id="addFeedForm" style="margin-bottom:0">
