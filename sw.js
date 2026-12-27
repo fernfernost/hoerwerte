@@ -1,4 +1,4 @@
-const CACHE_NAME = "hoerwerte-v5.7";
+const CACHE_NAME = "hoerwerte-v5.8";
 
 const APP_SHELL = [
   "./",
