@@ -66,8 +66,19 @@ const I18N = {
     toEpisode: "↗ Zur Folge",
     unknownDate: "Datum unbekannt",
     episodesCount: (v, total) => `${v} von ${total} Episoden`,
-    skipBack: "↺ 30 Sek. zurück",
-    skipFwd: "30 Sek. vor ↻",
+    showMoreBtn: "▾ Mehr lesen",
+    showLessBtn: "▴ Weniger anzeigen",
+    showMoreAria: (title) => `Vollständige Shownotes anzeigen für: ${title}`,
+    showLessAria: (title) => `Shownotes einklappen für: ${title}`,
+    skipBackShort: "↺ 30s",
+    skipFwdShort: "30s ↻",
+    skipBackAria: "30 Sekunden zurück",
+    skipFwdAria: "30 Sekunden vor",
+    playAria: "Wiedergabe starten",
+    pauseAria: "Wiedergabe pausieren",
+    muteAria: "Ton stummschalten",
+    unmuteAria: "Ton aktivieren",
+    seekAria: "Wiedergabeposition",
     loadMore: "Weitere Episoden laden",
     refresh: "↻ Aktualisieren",
     deleteBtn: "Löschen",
@@ -79,7 +90,6 @@ const I18N = {
     themeToDark: "Farbschema wechseln: Aktuell Hellmodus",
     menuLabel: "Hauptmenü",
     playerRegionLabel: "Audio-Player",
-    audioLabel: "Podcast-Wiedergabe",
     speedLabel: (s) => `Wiedergabegeschwindigkeit: ${s}x`,
     deleteFeedLabel: (name) => `Podcast ${name} aus der Liste löschen`,
     listenEpLabel: (pod, title) => `Anhören: ${pod} – ${title}`,
@@ -169,8 +179,19 @@ const I18N = {
     toEpisode: "↗ Episode link",
     unknownDate: "Unknown date",
     episodesCount: (v, total) => `${v} of ${total} episodes`,
-    skipBack: "↺ Back 30s",
-    skipFwd: "Forward 30s ↻",
+    showMoreBtn: "▾ Read more",
+    showLessBtn: "▴ Show less",
+    showMoreAria: (title) => `Show full show notes for: ${title}`,
+    showLessAria: (title) => `Collapse show notes for: ${title}`,
+    skipBackShort: "↺ 30s",
+    skipFwdShort: "30s ↻",
+    skipBackAria: "Back 30 seconds",
+    skipFwdAria: "Forward 30 seconds",
+    playAria: "Start playback",
+    pauseAria: "Pause playback",
+    muteAria: "Mute audio",
+    unmuteAria: "Unmute audio",
+    seekAria: "Playback position",
     loadMore: "Load more episodes",
     refresh: "↻ Refresh",
     deleteBtn: "Delete",
@@ -182,14 +203,13 @@ const I18N = {
     themeToDark: "Switch color theme: Currently Light Mode",
     menuLabel: "Main menu",
     playerRegionLabel: "Audio player",
-    audioLabel: "Podcast playback",
     speedLabel: (s) => `Playback speed: ${s}x`,
     deleteFeedLabel: (name) => `Delete podcast ${name} from list`,
     listenEpLabel: (pod, title) => `Listen: ${pod} – ${title}`,
     resumeEpLabel: (pod, title, pct) => `Resume at ${pct} percent: ${pod} – ${title}`,
     playedEpLabel: (pod, title) => `Already played, listen again: ${pod} – ${title}`,
     linkEpLabel: (title) => `Open episode webpage: ${title}`,
-    podSearchPlaceholder: "Search podcasts ...",
+    podSearchPlaceholder: "Search podcasts (e.g. Reflektor) ...",
     podSearchAria: "Search podcasts in directory",
     podSearchClearAria: "Clear search field and search results",
     podSearchBtn: "🔍 Search",
@@ -293,11 +313,15 @@ const feedInfoText = document.querySelector("#feedInfo span");
 const moreContainer = document.getElementById("moreContainer");
 const audioPlayer = document.getElementById("audioPlayer");
 const nowPlaying = document.getElementById("nowPlaying");
+const timeDisplay = document.getElementById("timeDisplay");
+const seekSlider = document.getElementById("seekSlider");
+const playPauseBtn = document.getElementById("playPauseBtn");
+const muteBtn = document.getElementById("muteBtn");
 const menuToggle = document.getElementById("menuToggle");
 const navDropdown = document.getElementById("navDropdown");
 
 let activePodcast = -1, cache = {}, visibleCount = 5, currentEpisodes = [], requestNumber = 0;
-let currentSpeed = 1, currentEpisodeMeta = null, lastSaveTime = 0;
+let currentSpeed = 1, currentEpisodeMeta = null, lastSaveTime = 0, isSeeking = false;
 const PAGE_SIZE = 5;
 
 function applyTheme(theme) {
@@ -335,7 +359,24 @@ function applyLanguage() {
 
   const playerRegion = document.getElementById("playerRegion");
   if (playerRegion) playerRegion.setAttribute("aria-label", t("playerRegionLabel"));
-  if (audioPlayer) audioPlayer.setAttribute("aria-label", t("audioLabel"));
+
+  const skipBackBtn = document.getElementById("skipBackBtn");
+  const skipFwdBtn = document.getElementById("skipFwdBtn");
+  if (skipBackBtn) {
+    skipBackBtn.textContent = t("skipBackShort");
+    skipBackBtn.setAttribute("aria-label", t("skipBackAria"));
+  }
+  if (skipFwdBtn) {
+    skipFwdBtn.textContent = t("skipFwdShort");
+    skipFwdBtn.setAttribute("aria-label", t("skipFwdAria"));
+  }
+  if (playPauseBtn) {
+    playPauseBtn.setAttribute("aria-label", audioPlayer.paused ? t("playAria") : t("pauseAria"));
+  }
+  if (muteBtn) {
+    muteBtn.setAttribute("aria-label", audioPlayer.muted ? t("unmuteAria") : t("muteAria"));
+  }
+  if (seekSlider) seekSlider.setAttribute("aria-label", t("seekAria"));
 
   const speedBtn = document.getElementById("speedBtn");
   if (speedBtn) {
@@ -359,10 +400,6 @@ function applyLanguage() {
     const key = el.getAttribute("data-i18n");
     if (I18N[currentLang][key]) el.textContent = t(key);
   });
-
-  const skipBtns = document.querySelectorAll(".skip-controls .skip-btn:not(.speed-btn)");
-  if (skipBtns[0]) skipBtns[0].textContent = t("skipBack");
-  if (skipBtns[1]) skipBtns[1].textContent = t("skipFwd");
 
   const moreBtn = document.querySelector("#moreContainer button");
   if (moreBtn) moreBtn.textContent = t("loadMore");
@@ -973,6 +1010,71 @@ async function selectPodcast(i) {
     if (Object.is(req, requestNumber)) statusEl.textContent = t("feedError");
   }
 }
+function formatTime(sec) {
+  if (!isFinite(sec) || sec < 0) return "0:00";
+  const s = Math.floor(sec);
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const secs = String(s % 60).padStart(2, "0");
+  return hrs > 0 ? `${hrs}:${String(mins).padStart(2, "0")}:${secs}` : `${mins}:${secs}`;
+}
+
+function updatePlayerUI() {
+  const cur = audioPlayer.currentTime || 0;
+  const dur = isFinite(audioPlayer.duration) && audioPlayer.duration > 0 ? audioPlayer.duration : 0;
+
+  if (timeDisplay) timeDisplay.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+
+  if (seekSlider && !isSeeking) {
+    seekSlider.max = dur > 0 ? Math.floor(dur) : 100;
+    seekSlider.value = dur > 0 ? Math.floor(cur) : 0;
+    const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
+    seekSlider.style.background = `linear-gradient(to right, var(--accent) ${pct}%, var(--surface2) ${pct}%)`;
+  }
+
+  if (playPauseBtn) {
+    const isPaused = audioPlayer.paused;
+    playPauseBtn.textContent = isPaused ? "▶" : "⏸";
+    playPauseBtn.setAttribute("aria-label", isPaused ? t("playAria") : t("pauseAria"));
+  }
+}
+
+function togglePlayPause() {
+  if (!audioPlayer.src) return;
+  if (audioPlayer.paused) {
+    audioPlayer.play().catch(() => { nowPlaying.textContent = t("playError"); });
+  } else {
+    audioPlayer.pause();
+  }
+}
+
+function toggleMute() {
+  audioPlayer.muted = !audioPlayer.muted;
+  if (muteBtn) {
+    muteBtn.textContent = audioPlayer.muted ? "🔇" : "🔊";
+    muteBtn.setAttribute("aria-pressed", String(audioPlayer.muted));
+    muteBtn.setAttribute("aria-label", audioPlayer.muted ? t("unmuteAria") : t("muteAria"));
+  }
+}
+
+if (seekSlider) {
+  seekSlider.addEventListener("input", () => {
+    isSeeking = true;
+    const val = Number(seekSlider.value) || 0;
+    const dur = isFinite(audioPlayer.duration) && audioPlayer.duration > 0 ? audioPlayer.duration : 0;
+    if (timeDisplay) timeDisplay.textContent = `${formatTime(val)} / ${formatTime(dur)}`;
+    const pct = dur > 0 ? Math.min(100, Math.max(0, (val / dur) * 100)) : 0;
+    seekSlider.style.background = `linear-gradient(to right, var(--accent) ${pct}%, var(--surface2) ${pct}%)`;
+  });
+  seekSlider.addEventListener("change", () => {
+    if (audioPlayer.src) {
+      audioPlayer.currentTime = Number(seekSlider.value) || 0;
+      savePlayerState(true);
+    }
+    isSeeking = false;
+  });
+}
+
 function savePlayerState(force = false) {
   if (!currentEpisodeMeta || !audioPlayer.src) return;
   const now = Date.now();
@@ -1010,17 +1112,16 @@ function restorePlayerState() {
     if (state.episode && state.episode.audio) {
       currentEpisodeMeta = state.episode;
       audioPlayer.src = state.episode.audio;
-      nowPlaying.textContent = "⏸ " + state.episode.podcastName + " – " + state.episode.title;
+      nowPlaying.textContent = state.episode.podcastName + " – " + state.episode.title;
       setupMediaSession(state.episode);
 
       const resumeTime = Number(state.currentTime) || 0;
-      if (resumeTime > 0) {
-        audioPlayer.addEventListener("loadedmetadata", () => {
-          if (resumeTime < audioPlayer.duration - 5) {
-            audioPlayer.currentTime = resumeTime;
-          }
-        }, { once: true });
-      }
+      audioPlayer.addEventListener("loadedmetadata", () => {
+        if (resumeTime > 0 && resumeTime < audioPlayer.duration - 5) {
+          audioPlayer.currentTime = resumeTime;
+        }
+        updatePlayerUI();
+      }, { once: true });
     }
   } catch (e) {}
 }
@@ -1038,16 +1139,22 @@ function cycleSpeed() {
   savePlayerState(true);
 }
 
-audioPlayer.addEventListener("timeupdate", () => savePlayerState(false));
+audioPlayer.addEventListener("timeupdate", () => {
+  savePlayerState(false);
+  updatePlayerUI();
+});
+audioPlayer.addEventListener("loadedmetadata", updatePlayerUI);
 audioPlayer.addEventListener("pause", () => {
   savePlayerState(true);
+  updatePlayerUI();
   if (currentEpisodes.length) renderVisibleEpisodes();
 });
 audioPlayer.addEventListener("play", () => {
   audioPlayer.playbackRate = currentSpeed;
   if (currentEpisodeMeta) {
-    nowPlaying.textContent = "▶ " + currentEpisodeMeta.podcastName + " – " + currentEpisodeMeta.title;
+    nowPlaying.textContent = currentEpisodeMeta.podcastName + " – " + currentEpisodeMeta.title;
   }
+  updatePlayerUI();
 });
 audioPlayer.addEventListener("ended", () => {
   if (currentEpisodeMeta?.audio) {
@@ -1055,6 +1162,7 @@ audioPlayer.addEventListener("ended", () => {
     updateHistory(currentEpisodeMeta.audio, dur, dur);
     if (currentEpisodes.length) renderVisibleEpisodes();
   }
+  updatePlayerUI();
   try { localStorage.removeItem(PLAYER_STATE_KEY); } catch (e) {}
 });
 
@@ -1063,8 +1171,8 @@ function skipAudio(seconds) {
   const duration = isFinite(audioPlayer.duration) ? audioPlayer.duration : Infinity;
   audioPlayer.currentTime = Math.max(0, Math.min(duration, audioPlayer.currentTime + seconds));
   savePlayerState(true);
+  updatePlayerUI();
 }
-
 function setupMediaSession(ep) {
   if (!("mediaSession" in navigator)) return;
   navigator.mediaSession.metadata = new MediaMetadata({
@@ -1075,6 +1183,49 @@ function setupMediaSession(ep) {
   });
   navigator.mediaSession.setActionHandler("seekbackward", (details) => skipAudio(-(details.seekOffset || 30)));
   navigator.mediaSession.setActionHandler("seekforward", (details) => skipAudio(details.seekOffset || 30));
+}
+
+function sanitizeShownotes(rawHtml) {
+  const doc = new DOMParser().parseFromString(rawHtml || "", "text/html");
+  const allowedTags = new Set(["P", "BR", "B", "STRONG", "I", "EM", "U", "UL", "OL", "LI", "A", "BLOCKQUOTE"]);
+
+  function cleanNode(node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return document.createTextNode(node.textContent);
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+      return document.createDocumentFragment();
+    }
+
+    const tag = node.tagName.toUpperCase();
+    if (!allowedTags.has(tag)) {
+      const frag = document.createDocumentFragment();
+      Array.from(node.childNodes).forEach(child => frag.appendChild(cleanNode(child)));
+      return frag;
+    }
+
+    const el = document.createElement(tag.toLowerCase());
+    if (tag === "A") {
+      try {
+        const href = new URL(node.getAttribute("href") || "");
+        if (["http:", "https:"].includes(href.protocol)) {
+          el.href = href.href;
+          el.target = "_blank";
+          el.rel = "noopener noreferrer";
+        } else {
+          return document.createTextNode(node.textContent);
+        }
+      } catch (e) {
+        return document.createTextNode(node.textContent);
+      }
+    }
+    Array.from(node.childNodes).forEach(child => el.appendChild(cleanNode(child)));
+    return el;
+  }
+
+  const container = document.createDocumentFragment();
+  Array.from(doc.body.childNodes).forEach(child => container.appendChild(cleanNode(child)));
+  return container;
 }
 
 function renderVisibleEpisodes() {
@@ -1098,9 +1249,40 @@ function renderVisibleEpisodes() {
     const pd = new Date(ep.date);
     dt.textContent = ep.date ? (!isNaN(pd) ? pd.toLocaleDateString(locale) : ep.date) : t("unknownDate");
 
+    const descWrap = document.createElement("div"); descWrap.className = "description-wrap";
     const desc = document.createElement("div"); desc.className = "description";
-    const clean = new DOMParser().parseFromString(ep.description || "", "text/html").body.textContent || "";
-    desc.textContent = clean.length > 180 ? clean.substring(0, 180) + " ..." : clean;
+    const clean = (new DOMParser().parseFromString(ep.description || "", "text/html").body.textContent || "").trim();
+    const isLong = clean.length > 180 || /<(a|ul|ol|li|p|br)\b/i.test(ep.description || "");
+    const shortText = clean.length > 180 ? clean.substring(0, 180) + " ..." : clean;
+    desc.textContent = shortText;
+    descWrap.appendChild(desc);
+
+    if (isLong && clean.length > 0) {
+      let expanded = false;
+      const toggleNotes = document.createElement("button");
+      toggleNotes.type = "button";
+      toggleNotes.className = "shownotes-toggle";
+      toggleNotes.textContent = t("showMoreBtn");
+      toggleNotes.setAttribute("aria-expanded", "false");
+      toggleNotes.setAttribute("aria-label", t("showMoreAria")(ep.title));
+
+      toggleNotes.addEventListener("click", () => {
+        expanded = !expanded;
+        desc.classList.toggle("is-expanded", expanded);
+        toggleNotes.setAttribute("aria-expanded", String(expanded));
+        if (expanded) {
+          desc.innerHTML = "";
+          desc.appendChild(sanitizeShownotes(ep.description));
+          toggleNotes.textContent = t("showLessBtn");
+          toggleNotes.setAttribute("aria-label", t("showLessAria")(ep.title));
+        } else {
+          desc.textContent = shortText;
+          toggleNotes.textContent = t("showMoreBtn");
+          toggleNotes.setAttribute("aria-label", t("showMoreAria")(ep.title));
+        }
+      });
+      descWrap.appendChild(toggleNotes);
+    }
 
     const act = document.createElement("div"); act.className = "actions";
     if (ep.audio) {
@@ -1130,12 +1312,13 @@ function renderVisibleEpisodes() {
         };
         audioPlayer.src = ep.audio;
         audioPlayer.playbackRate = currentSpeed;
-        nowPlaying.textContent = "▶ " + ep.podcastName + " – " + ep.title;
+        nowPlaying.textContent = ep.podcastName + " – " + ep.title;
         setupMediaSession(ep);
 
         if (startAt > 0) {
           audioPlayer.addEventListener("loadedmetadata", () => {
             if (startAt < audioPlayer.duration - 5) audioPlayer.currentTime = startAt;
+            updatePlayerUI();
           }, { once: true });
         }
 
@@ -1161,7 +1344,7 @@ function renderVisibleEpisodes() {
       act.appendChild(a);
     }
 
-    c.append(lbl, h3, dt, desc, act); art.append(img, c); episodes.appendChild(art);
+    c.append(lbl, h3, dt, descWrap, act); art.append(img, c); episodes.appendChild(art);
   });
   feedInfoText.textContent = t("episodesCount")(visible.length, currentEpisodes.length);
   moreContainer.hidden = visibleCount >= currentEpisodes.length;
@@ -1174,4 +1357,5 @@ applyTheme(localStorage.getItem(THEME_KEY) || "dark");
 applyLanguage();
 showAll();
 restorePlayerState();
+updatePlayerUI();
 

@@ -17,7 +17,7 @@
     <header class="top-header">
       <div class="brand-block" onclick="switchView('podcasts')">
         <h1 class="logo">Hör<span>werte</span>.</h1>
-        <div class="subtitle">Version 5.7x-beta by fernfernost</div>
+        <div class="subtitle">Version 5.8x-beta by fernfernost</div>
       </div>
 
       <div class="header-actions">
@@ -104,17 +104,27 @@
     </main>
   </div>
 
-  <div class="player" role="region" aria-label="Audio-Player" id="playerRegion">
+    <div class="player" role="region" aria-label="Audio-Player" id="playerRegion">
     <div class="player-inner">
-      <div id="nowPlaying" class="now-playing" aria-live="polite">Keine Episode ausgewählt</div>
-      <audio id="audioPlayer" controls preload="none" aria-label="Podcast-Wiedergabe"></audio>
-      <div class="skip-controls">
-        <button type="button" class="skip-btn" onclick="skipAudio(-30)">↺ 30 Sek. zurück</button>
-        <button type="button" class="skip-btn speed-btn" id="speedBtn" onclick="cycleSpeed()" aria-live="polite" aria-label="Wiedergabegeschwindigkeit: 1.0x">1.0x</button>
-        <button type="button" class="skip-btn" onclick="skipAudio(30)">30 Sek. vor ↻</button>
+      <audio id="audioPlayer" preload="none"></audio>
+
+      <div class="player-top">
+        <div id="nowPlaying" class="now-playing" aria-live="polite">Keine Episode ausgewählt</div>
+        <div id="timeDisplay" class="time-display" aria-hidden="true">0:00 / 0:00</div>
+      </div>
+
+      <input type="range" id="seekSlider" class="seek-slider" min="0" max="100" value="0" step="1" aria-label="Wiedergabeposition">
+
+      <div class="player-controls">
+        <button type="button" class="p-btn" id="skipBackBtn" onclick="skipAudio(-30)" aria-label="30 Sekunden zurück">↺ 30s</button>
+        <button type="button" class="p-btn p-btn-play" id="playPauseBtn" onclick="togglePlayPause()" aria-label="Wiedergabe starten">▶</button>
+        <button type="button" class="p-btn" id="skipFwdBtn" onclick="skipAudio(30)" aria-label="30 Sekunden vor">30s ↻</button>
+        <button type="button" class="p-btn p-btn-speed" id="speedBtn" onclick="cycleSpeed()" aria-live="polite" aria-label="Wiedergabegeschwindigkeit: 1.0x">1.0x</button>
+        <button type="button" class="p-btn p-btn-mute" id="muteBtn" onclick="toggleMute()" aria-label="Ton stummschalten" aria-pressed="false">🔊</button>
       </div>
     </div>
   </div>
+
 
   <script src="assets/app.js"></script>
   <script>
