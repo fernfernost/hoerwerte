@@ -20,6 +20,8 @@ const I18N = {
     allTab: "Alle",
     manageOpen: "+ Feeds verwalten",
     manageClose: "✕ Schließen",
+    subTabAdd: "🔍 Suchen & Hinzufügen",
+    subTabList: (count) => `📋 Meine Feeds (${count})`,
     allTitle: "Alle Podcasts",
     noPodcasts: "Keine Podcasts vorhanden. Klicke oben auf „+ Feeds verwalten“, um einen hinzuzufügen.",
     loadingAll: "⏳ Lade alle Podcast-Feeds ...",
@@ -67,9 +69,9 @@ const I18N = {
         </div>
         <div class="info-card">
           <h3>1. Eigene Podcasts hinzufügen</h3>
-          <p>Klicke in der Übersicht auf <strong>„+ Feeds verwalten“</strong>, suche oben direkt nach einem Podcast-Namen oder füge eine RSS-Feed-URL ein.</p>
+          <p>Klicke in der Übersicht auf <strong>„+ Feeds verwalten“</strong>, suche im Tab <strong>„Suchen &amp; Hinzufügen“</strong> direkt nach einem Podcast-Namen oder füge eine RSS-Feed-URL ein.</p>
           <h3>2. Sammlung sichern &amp; übertragen</h3>
-          <p>Da deine Feeds datenschutzfreundlich nur lokal in deinem Browser gespeichert werden, kannst du unter <strong>„+ Feeds verwalten“ → „↓ Backup (JSON)“</strong> jederzeit eine Sicherungsdatei herunterladen.</p>
+          <p>Da deine Feeds datenschutzfreundlich nur lokal in deinem Browser gespeichert werden, kannst du unter <strong>„Meine Feeds“ → „↓ Backup (JSON)“</strong> jederzeit eine Sicherungsdatei herunterladen.</p>
           <h3>3. Aus anderen Apps umziehen (OPML)</h3>
           <p>Exportiere deine Abos in Apps wie AntennaPod, Pocket Casts oder Apple Podcasts als <strong>.opml-Datei</strong> und lade sie über <strong>„↑ Import (JSON / OPML)“</strong> direkt in Hörwerte hoch.</p>
           <h3>4. Hörwerte als App auf dem Smartphone einrichten (PWA)</h3>
@@ -116,6 +118,8 @@ const I18N = {
     allTab: "All",
     manageOpen: "+ Manage Feeds",
     manageClose: "✕ Close",
+    subTabAdd: "🔍 Search & Add",
+    subTabList: (count) => `📋 My Feeds (${count})`,
     allTitle: "All Podcasts",
     noPodcasts: "No podcasts yet. Click “+ Manage Feeds” above to add your first RSS feed.",
     loadingAll: "⏳ Loading all podcast feeds ...",
@@ -163,9 +167,9 @@ const I18N = {
         </div>
         <div class="info-card">
           <h3>1. Add Custom Podcasts</h3>
-          <p>Click <strong>“+ Manage Feeds”</strong> in the overview, search directly by podcast name at the top, or paste an RSS feed URL.</p>
+          <p>Click <strong>“+ Manage Feeds”</strong> in the overview, search directly by podcast name under <strong>“Search &amp; Add”</strong>, or paste an RSS feed URL.</p>
           <h3>2. Backup &amp; Transfer Your Collection</h3>
-          <p>Since your feeds are stored privately in your browser's local storage, you can download a backup file anytime via <strong>“+ Manage Feeds” → “↓ Backup (JSON)”</strong>.</p>
+          <p>Since your feeds are stored privately in your browser's local storage, you can download a backup file anytime via <strong>“My Feeds” → “↓ Backup (JSON)”</strong>.</p>
           <h3>3. Migrate from Other Apps (OPML)</h3>
           <p>Export your subscriptions from apps like AntennaPod, Pocket Casts, or Apple Podcasts as an <strong>.opml file</strong> and upload it directly via <strong>“↑ Import (JSON / OPML)”</strong>.</p>
           <h3>4. Install Hörwerte as an App on Your Smartphone (PWA)</h3>
@@ -224,6 +228,7 @@ function savePodcasts() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(podcasts));
   } catch (e) {}
+  updateManageSubTabs();
 }
 
 let podcasts = loadSavedPodcasts();
@@ -330,6 +335,7 @@ function applyLanguage() {
   if (viewImpressum) viewImpressum.innerHTML = t("impressumHtml");
 
   renderTabs();
+  updateManageSubTabs();
   if (!managePanel.hidden) renderFeedList();
   if (Object.is(activePodcast, -1)) feedTitle.textContent = t("allTitle");
   if (currentEpisodes.length) renderVisibleEpisodes();
@@ -406,10 +412,38 @@ function setActiveTab(idx) {
   renderTabs();
 }
 
+function switchManageTab(tab) {
+  const isAdd = Object.is(tab, "add");
+  const btnAdd = document.getElementById("subTabAdd");
+  const btnList = document.getElementById("subTabList");
+  const viewAdd = document.getElementById("subViewAdd");
+  const viewList = document.getElementById("subViewList");
+
+  if (btnAdd && btnList && viewAdd && viewList) {
+    btnAdd.classList.toggle("active", isAdd);
+    btnAdd.setAttribute("aria-selected", String(isAdd));
+    btnList.classList.toggle("active", !isAdd);
+    btnList.setAttribute("aria-selected", String(!isAdd));
+    viewAdd.hidden = !isAdd;
+    viewList.hidden = isAdd;
+  }
+  if (!isAdd) renderFeedList();
+}
+
+function updateManageSubTabs() {
+  const btnAdd = document.getElementById("subTabAdd");
+  const btnList = document.getElementById("subTabList");
+  if (btnAdd) btnAdd.textContent = t("subTabAdd");
+  if (btnList) btnList.textContent = t("subTabList")(podcasts.length);
+}
+
 function toggleManagePanel() {
   managePanel.hidden = !managePanel.hidden;
   manageMsg.innerHTML = "";
-  if (!managePanel.hidden) renderFeedList();
+  if (!managePanel.hidden) {
+    updateManageSubTabs();
+    renderFeedList();
+  }
   renderTabs();
 }
 
@@ -621,7 +655,6 @@ async function fetchItunesSearch(apiUrl) {
   }
   throw new Error("Search unreachable");
 }
-
 
 document.getElementById("podcastSearchForm").addEventListener("submit", async (e) => {
   e.preventDefault();

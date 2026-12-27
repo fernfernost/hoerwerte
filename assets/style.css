@@ -136,4 +136,10 @@ body.light-mode .skip-btn:hover,body.light-mode .skip-btn:active{background:var(
   .more-button{width:100%}
   .btn-primary{width:100%}
 }
+/* Unter-Tabs im Manage-Panel */
+.sub-tabs{display:flex;gap:8px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.sub-tab{flex:1;background:var(--bg);border:1px solid var(--border);color:var(--muted);border-radius:10px;padding:8px 12px;font-size:12px;font-weight:600;cursor:pointer;transition:.2s;touch-action:manipulation}
+.sub-tab:hover{border-color:var(--accent);color:var(--text)}
+.sub-tab.active{background:var(--surface2);border-color:var(--accent);color:var(--accent)}
+
 

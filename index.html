@@ -17,7 +17,7 @@
     <header class="top-header">
       <div class="brand-block" onclick="switchView('podcasts')">
         <h1 class="logo">Hör<span>werte</span>.</h1>
-        <div class="subtitle">Version 5.6x-beta by fernfernost</div>
+        <div class="subtitle">Version 5.7x-beta by fernfernost</div>
       </div>
 
       <div class="header-actions">
@@ -41,33 +41,43 @@
         <div class="tabs" id="tabs" role="tablist" aria-label="Podcast-Auswahl"></div>
 
         <div class="manage-panel" id="managePanel" hidden>
-          <h2 class="manage-title">Podcasts suchen &amp; verwalten</h2>
+  <div class="sub-tabs" role="tablist" aria-label="Feeds verwalten Bereiche">
+    <button type="button" class="sub-tab active" id="subTabAdd" role="tab" aria-selected="true" aria-controls="subViewAdd" onclick="switchManageTab('add')">🔍 Suchen &amp; Hinzufügen</button>
+    <button type="button" class="sub-tab" id="subTabList" role="tab" aria-selected="false" aria-controls="subViewList" onclick="switchManageTab('list')">📋 Meine Feeds</button>
+  </div>
 
-          <form class="add-form" id="podcastSearchForm" role="search">
-            <input type="search" id="podcastSearchInput" placeholder="Podcast suchen (z. B. Reflektor) ..." aria-label="Nach Podcasts im Verzeichnis suchen" required>
-            <button type="submit" class="btn-secondary" id="podcastSearchBtn">🔍 Suchen</button>
-          </form>
-          <div id="searchResults" class="search-results" role="region" aria-live="polite" aria-label="Podcast-Suchergebnisse"></div>
+  <div id="manageMsg" role="status" aria-live="polite"></div>
 
-          <form class="add-form" id="addFeedForm">
-            <input type="url" id="feedUrlInput" placeholder="RSS-Feed-URL direkt einfügen (https://...)" aria-label="RSS-Feed-URL" required>
-            <input type="text" id="feedNameInput" placeholder="Name (optional)" aria-label="Podcast-Name (optional)">
-            <button type="submit" class="btn-primary" id="addFeedBtn" aria-label="RSS-Feed hinzufügen">+</button>
-          </form>
-          <div id="manageMsg" role="status" aria-live="polite"></div>
-          <div class="feed-list" id="feedList"></div>
+  <div id="subViewAdd" role="tabpanel" aria-labelledby="subTabAdd">
+    <form class="add-form" id="podcastSearchForm" role="search">
+      <input type="search" id="podcastSearchInput" placeholder="Podcast suchen (z. B. Reflektor) ..." aria-label="Nach Podcasts im Verzeichnis suchen" required>
+      <button type="submit" class="btn-secondary" id="podcastSearchBtn">🔍 Suchen</button>
+    </form>
+    <div id="searchResults" class="search-results" role="region" aria-live="polite" aria-label="Podcast-Suchergebnisse"></div>
 
-          <div class="manage-footer">
-            <div class="manage-actions">
-              <button type="button" class="btn-secondary" onclick="exportFeeds()">↓ Backup (JSON)</button>
-              <label class="btn-secondary" style="cursor:pointer">
-                ↑ Import (JSON / OPML)
-                <input type="file" id="importFileInput" accept=".json,.opml,.xml,application/json,text/xml" hidden>
-              </label>
-            </div>
-            <button type="button" class="btn-reset" onclick="resetFeeds()">Standardliste</button>
-          </div>
-        </div>
+    <form class="add-form" id="addFeedForm" style="margin-bottom:0">
+      <input type="url" id="feedUrlInput" placeholder="RSS-Feed-URL direkt einfügen (https://...)" aria-label="RSS-Feed-URL" required>
+      <input type="text" id="feedNameInput" placeholder="Name (optional)" aria-label="Podcast-Name (optional)">
+      <button type="submit" class="btn-primary" id="addFeedBtn" aria-label="RSS-Feed hinzufügen">+</button>
+    </form>
+  </div>
+
+  <div id="subViewList" role="tabpanel" aria-labelledby="subTabList" hidden>
+    <div class="feed-list" id="feedList"></div>
+
+    <div class="manage-footer">
+      <div class="manage-actions">
+        <button type="button" class="btn-secondary" onclick="exportFeeds()">↓ Backup (JSON)</button>
+        <label class="btn-secondary" style="cursor:pointer">
+          ↑ Import (JSON / OPML)
+          <input type="file" id="importFileInput" accept=".json,.opml,.xml,application/json,text/xml" hidden>
+        </label>
+      </div>
+      <button type="button" class="btn-reset" onclick="resetFeeds()">Standardliste</button>
+    </div>
+  </div>
+</div>
+
 
         <h2 class="section-title" id="feedTitle" tabindex="-1">Alle Podcasts</h2>
         <div class="feed-info" id="feedInfo">
