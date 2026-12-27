@@ -1,6 +1,7 @@
 const d = (s) => atob(s);
 const STORAGE_KEY = "hoerwerte_podcasts_v2";
 const PLAYER_STATE_KEY = "hoerwerte_player_v1";
+const HISTORY_KEY = "hoerwerte_history_v1";
 const THEME_KEY = "hoerwerte_theme_v1";
 const LANG_KEY = "hoerwerte_lang_v1";
 const PLAYBACK_SPEEDS = [1, 1.25, 1.5, 1.75, 2];
@@ -8,6 +9,36 @@ const PLAYBACK_SPEEDS = [1, 1.25, 1.5, 1.75, 2];
 const DEFAULT_PODCASTS = [
   { name: "c't 4004", url: d("aHR0cHM6Ly9jdC0zMDAzLnBvZGlnZWUuaW8vZmVlZC9tcDM=") }
 ];
+
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) { return {}; }
+}
+
+let playHistory = loadHistory();
+
+function updateHistory(audioUrl, time, duration) {
+  if (!audioUrl || !isFinite(time) || time < 5) return;
+  const dur = isFinite(duration) && duration > 0 ? duration : 0;
+  const finished = dur > 0 && time >= dur * 0.95;
+
+  playHistory[audioUrl] = {
+    time: finished ? 0 : Math.floor(time),
+    duration: Math.floor(dur),
+    finished,
+    updated: Date.now()
+  };
+
+  const keys = Object.keys(playHistory);
+  if (keys.length > 300) {
+    keys.sort((a, b) => (playHistory[a].updated || 0) - (playHistory[b].updated || 0));
+    keys.slice(0, keys.length - 300).forEach(k => delete playHistory[k]);
+  }
+
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(playHistory)); } catch (e) {}
+}
 
 let currentLang = localStorage.getItem(LANG_KEY) || (navigator.language?.toLowerCase().startsWith("de") ? "de" : "en");
 
@@ -29,6 +60,8 @@ const I18N = {
     noEpisodes: "Keine Episoden verfügbar.",
     feedError: "Feed konnte nicht geladen werden.",
     listenBtn: "▶ Anhören",
+    resumeBtn: (pct) => `▶ Fortsetzen (${pct} %)`,
+    playedBadge: "✓ Gehört",
     metaOnly: "Nur Metadaten",
     toEpisode: "↗ Zur Folge",
     unknownDate: "Datum unbekannt",
@@ -50,6 +83,8 @@ const I18N = {
     speedLabel: (s) => `Wiedergabegeschwindigkeit: ${s}x`,
     deleteFeedLabel: (name) => `Podcast ${name} aus der Liste löschen`,
     listenEpLabel: (pod, title) => `Anhören: ${pod} – ${title}`,
+    resumeEpLabel: (pod, title, pct) => `Fortsetzen bei ${pct} Prozent: ${pod} – ${title}`,
+    playedEpLabel: (pod, title) => `Bereits gehört, erneut anhören: ${pod} – ${title}`,
     linkEpLabel: (title) => `Webseite zur Folge öffnen: ${title}`,
     podSearchPlaceholder: "Podcast suchen (z. B. Reflektor) ...",
     podSearchAria: "Nach Podcasts im Verzeichnis suchen",
@@ -127,6 +162,8 @@ const I18N = {
     noEpisodes: "No episodes available.",
     feedError: "Could not load feed.",
     listenBtn: "▶ Listen",
+    resumeBtn: (pct) => `▶ Resume (${pct}%)`,
+    playedBadge: "✓ Played",
     metaOnly: "Metadata only",
     toEpisode: "↗ Episode link",
     unknownDate: "Unknown date",
@@ -148,6 +185,8 @@ const I18N = {
     speedLabel: (s) => `Playback speed: ${s}x`,
     deleteFeedLabel: (name) => `Delete podcast ${name} from list`,
     listenEpLabel: (pod, title) => `Listen: ${pod} – ${title}`,
+    resumeEpLabel: (pod, title, pct) => `Resume at ${pct} percent: ${pod} – ${title}`,
+    playedEpLabel: (pod, title) => `Already played, listen again: ${pod} – ${title}`,
     linkEpLabel: (title) => `Open episode webpage: ${title}`,
     podSearchPlaceholder: "Search podcasts (e.g. Reflektor) ...",
     podSearchAria: "Search podcasts in directory",
@@ -916,6 +955,8 @@ function savePlayerState(force = false) {
   if (!force && now - lastSaveTime < 3000) return;
   lastSaveTime = now;
 
+  updateHistory(currentEpisodeMeta.audio, audioPlayer.currentTime, audioPlayer.duration);
+
   try {
     localStorage.setItem(PLAYER_STATE_KEY, JSON.stringify({
       episode: currentEpisodeMeta,
@@ -974,7 +1015,10 @@ function cycleSpeed() {
 }
 
 audioPlayer.addEventListener("timeupdate", () => savePlayerState(false));
-audioPlayer.addEventListener("pause", () => savePlayerState(true));
+audioPlayer.addEventListener("pause", () => {
+  savePlayerState(true);
+  if (currentEpisodes.length) renderVisibleEpisodes();
+});
 audioPlayer.addEventListener("play", () => {
   audioPlayer.playbackRate = currentSpeed;
   if (currentEpisodeMeta) {
@@ -982,6 +1026,11 @@ audioPlayer.addEventListener("play", () => {
   }
 });
 audioPlayer.addEventListener("ended", () => {
+  if (currentEpisodeMeta?.audio) {
+    const dur = isFinite(audioPlayer.duration) ? audioPlayer.duration : 100;
+    updateHistory(currentEpisodeMeta.audio, dur, dur);
+    if (currentEpisodes.length) renderVisibleEpisodes();
+  }
   try { localStorage.removeItem(PLAYER_STATE_KEY); } catch (e) {}
 });
 
@@ -1011,6 +1060,9 @@ function renderVisibleEpisodes() {
 
   visible.forEach(ep => {
     const art = document.createElement("article"); art.className = "episode";
+    const hist = ep.audio ? playHistory[ep.audio] : null;
+    if (hist?.finished) art.classList.add("is-played");
+
     const img = document.createElement("img"); img.className = "cover"; img.alt = ""; img.loading = "lazy";
     try { const urlObj = new URL(ep.image); if (["https:", "http:"].includes(urlObj.protocol)) img.src = urlObj.href; } catch (e) {}
     img.onerror = () => { img.style.visibility = "hidden"; };
@@ -1028,9 +1080,24 @@ function renderVisibleEpisodes() {
 
     const act = document.createElement("div"); act.className = "actions";
     if (ep.audio) {
-      const btn = document.createElement("button"); btn.className = "play-button"; btn.textContent = t("listenBtn");
-      btn.setAttribute("aria-label", t("listenEpLabel")(ep.podcastName, ep.title));
+      const btn = document.createElement("button");
+      btn.className = "play-button";
+      const pct = (hist && !hist.finished && hist.time > 0 && hist.duration > 0)
+        ? Math.min(99, Math.max(1, Math.round((hist.time / hist.duration) * 100)))
+        : 0;
+
+      if (pct > 0) {
+        btn.textContent = t("resumeBtn")(pct);
+        btn.setAttribute("aria-label", t("resumeEpLabel")(ep.podcastName, ep.title, pct));
+      } else {
+        btn.textContent = t("listenBtn");
+        btn.setAttribute("aria-label", hist?.finished ? t("playedEpLabel")(ep.podcastName, ep.title) : t("listenEpLabel")(ep.podcastName, ep.title));
+      }
+
       btn.addEventListener("click", () => {
+        const saved = playHistory[ep.audio];
+        const startAt = (saved && !saved.finished && saved.time > 0) ? saved.time : 0;
+
         currentEpisodeMeta = {
           title: ep.title,
           podcastName: ep.podcastName,
@@ -1041,10 +1108,24 @@ function renderVisibleEpisodes() {
         audioPlayer.playbackRate = currentSpeed;
         nowPlaying.textContent = "▶ " + ep.podcastName + " – " + ep.title;
         setupMediaSession(ep);
+
+        if (startAt > 0) {
+          audioPlayer.addEventListener("loadedmetadata", () => {
+            if (startAt < audioPlayer.duration - 5) audioPlayer.currentTime = startAt;
+          }, { once: true });
+        }
+
         savePlayerState(true);
         audioPlayer.play().catch(() => { nowPlaying.textContent = t("playError"); });
       });
       act.appendChild(btn);
+
+      if (hist?.finished) {
+        const done = document.createElement("span");
+        done.className = "played-badge";
+        done.textContent = t("playedBadge");
+        act.appendChild(done);
+      }
     } else {
       const badge = document.createElement("span"); badge.className = "meta-badge"; badge.textContent = t("metaOnly");
       act.appendChild(badge);
