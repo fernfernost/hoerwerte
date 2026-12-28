@@ -1,12 +1,12 @@
-const CACHE_NAME = "hoerwerte-v5.8";
-
+const CACHE_NAME = "hoerwerte-v9";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./icon-512.png",
   "./assets/style.css",
-  "./assets/app.js"
+  "./assets/app.js",
+  "./assets/icon.svg",
+  "./assets/icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -22,7 +22,7 @@ self.addEventListener("activate", (event) => {
       Promise.all(
         keys
           .filter((key) => key !== CACHE_NAME)
-          .map((oldKey) => caches.delete(oldKey))
+          .map((key) => caches.delete(key))
       )
     )
   );
@@ -34,41 +34,18 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
 
-  // Externe RSS-Feeds, Cover und Audio-Streams nicht cachen
-  if (url.origin !== self.location.origin) {
-    return;
-  }
-
-  // Navigation: Netzwerk bevorzugen, bei Offline Fallback auf gecachte index.html
-  if (req.mode === "navigate") {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
-          return res;
-        })
-        .catch(() => caches.match("./index.html"))
-    );
-    return;
-  }
-
-  // App-Assets: Stale-While-Revalidate (Sofort aus Cache + Update im Hintergrund)
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const networkFetch = fetch(req)
-        .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
-
-      return cached || networkFetch;
-    })
+    fetch(req)
+      .then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(req))
   );
 });
 

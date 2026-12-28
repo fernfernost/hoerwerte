@@ -1,16 +1,24 @@
 {
-  "name": "Hörwerte – Podcast Reader",
+  "name": "Hörwerte.",
   "short_name": "Hörwerte",
+  "description": "Persönlicher, werbefreier Podcast-Reader",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#101114",
   "theme_color": "#101114",
+  "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "icon-512.png",
+      "src": "assets/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
     }
   ]
 }
