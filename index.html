@@ -4,28 +4,36 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#101114">
-  <title>Hörwerte. – Podcast Reader</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Hörwerte.</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" href="icon-512.png">
-  <link rel="apple-touch-icon" href="icon-512.png">
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="apple-touch-icon" href="assets/icon.svg">
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-  <a href="#feedTitle" class="skip-link" id="skipLink">Direkt zu den Episoden springen</a>
+  <a href="#episodes" class="skip-link" id="skipLink">Direkt zu den Episoden springen</a>
 
   <div class="container">
     <header class="top-header">
-      <div class="brand-block" onclick="switchView('podcasts')">
-        <h1 class="logo">Hör<span>werte</span>.</h1>
-        <div class="subtitle">Version 5.8x-beta by fernfernost</div>
+      <div class="brand-block" onclick="switchView('podcasts'); showAll();" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchView('podcasts');showAll();}">
+        <h1 class="logo">Hörwerte<span>.</span></h1>
+        <div class="subtitle">Persönlicher Podcast-Reader</div>
       </div>
 
       <div class="header-actions">
-        <button type="button" class="header-icon-btn" id="langToggle" onclick="toggleLanguage()" aria-label="Sprache wechseln: Aktuell Deutsch" title="Sprache wechseln (DE/EN)">DE</button>
-        <button type="button" class="header-icon-btn" id="themeToggle" onclick="toggleTheme()" aria-label="Farbschema wechseln: Aktuell Dunkelmodus" title="Hell / Dunkel wechseln">☀</button>
+        <button type="button" class="header-icon-btn" id="langToggle" onclick="toggleLanguage()" aria-label="Sprache wechseln: Aktuell Deutsch">DE</button>
+        <button type="button" class="header-icon-btn" id="themeToggle" onclick="toggleTheme()" aria-label="Farbschema wechseln: Aktuell Dunkelmodus">☀</button>
 
         <div class="menu-wrapper">
-          <button type="button" class="menu-toggle" id="menuToggle" aria-label="Hauptmenü" aria-expanded="false">☰</button>
+          <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="navDropdown" aria-label="Hauptmenü">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <line x1="4" y1="6" x2="20" y2="6"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="18" x2="20" y2="18"></line>
+            </svg>
+          </button>
           <nav class="nav-dropdown" id="navDropdown" hidden>
             <button type="button" class="nav-item active" data-view="podcasts" data-i18n="navPodcasts" onclick="switchView('podcasts')">Podcasts</button>
             <button type="button" class="nav-item" data-view="tutorial" data-i18n="navTutorial" onclick="switchView('tutorial')">Tutorial</button>
@@ -36,79 +44,73 @@
       </div>
     </header>
 
-    <main>
-      <section id="view-podcasts">
-        <div class="tabs" id="tabs" role="tablist" aria-label="Podcast-Auswahl"></div>
+    <main id="view-podcasts">
+      <div class="tabs" id="tabs"></div>
 
-        <div class="manage-panel" id="managePanel" hidden>
-  <div class="sub-tabs" role="tablist" aria-label="Feeds verwalten Bereiche">
-    <button type="button" class="sub-tab active" id="subTabAdd" role="tab" aria-selected="true" aria-controls="subViewAdd" onclick="switchManageTab('add')">🔍 Suchen &amp; Hinzufügen</button>
-    <button type="button" class="sub-tab" id="subTabList" role="tab" aria-selected="false" aria-controls="subViewList" onclick="switchManageTab('list')">📋 Meine Feeds</button>
-  </div>
+      <div class="manage-panel" id="managePanel" hidden>
+        <div class="sub-tabs" role="tablist" aria-label="Feeds verwalten Bereiche">
+          <button type="button" class="sub-tab active" id="subTabAdd" role="tab" aria-selected="true" aria-controls="subViewAdd" onclick="switchManageTab('add')">🔍 Suchen &amp; Hinzufügen</button>
+          <button type="button" class="sub-tab" id="subTabList" role="tab" aria-selected="false" aria-controls="subViewList" onclick="switchManageTab('list')">📋 Meine Feeds</button>
+        </div>
 
-  <div id="manageMsg" role="status" aria-live="polite"></div>
+        <div id="manageMsg" role="status" aria-live="polite"></div>
 
-  <div id="subViewAdd" role="tabpanel" aria-labelledby="subTabAdd">
-    <form class="add-form" id="podcastSearchForm" role="search">
-  <div class="search-input-wrap">
-    <input type="search" id="podcastSearchInput" placeholder="Podcast suchen (z. B. Reflektor) ..." aria-label="Nach Podcasts im Verzeichnis suchen" required>
-    <button type="button" class="search-clear-btn" id="podcastSearchClear" aria-label="Suche löschen" hidden>✕</button>
-  </div>
-  <button type="submit" class="btn-secondary" id="podcastSearchBtn">🔍 Suchen</button>
-</form>
+        <div id="subViewAdd" role="tabpanel" aria-labelledby="subTabAdd">
+          <form class="add-form" id="podcastSearchForm" role="search">
+            <div class="search-input-wrap">
+              <input type="search" id="podcastSearchInput" placeholder="Podcast suchen (z. B. Reflektor) ..." aria-label="Nach Podcasts im Verzeichnis suchen" required>
+              <button type="button" class="search-clear-btn" id="podcastSearchClear" aria-label="Suchfeld und Suchergebnisse löschen" hidden>✕</button>
+            </div>
+            <button type="submit" class="btn-secondary" id="podcastSearchBtn">🔍 Suchen</button>
+          </form>
+          <div id="searchResults" class="search-results" role="region" aria-live="polite" aria-label="Podcast-Suchergebnisse"></div>
 
-    <div id="searchResults" class="search-results" role="region" aria-live="polite" aria-label="Podcast-Suchergebnisse"></div>
+          <form class="add-form" id="addFeedForm" style="margin-bottom:0">
+            <input type="url" id="feedUrlInput" placeholder="RSS-Feed-URL direkt einfügen (https://...)" aria-label="RSS-Feed-URL" required>
+            <input type="text" id="feedNameInput" placeholder="Name (optional)" aria-label="Podcast-Name (optional)">
+            <button type="submit" class="btn-primary" id="addFeedBtn" aria-label="RSS-Feed hinzufügen">+</button>
+          </form>
+        </div>
 
-    <form class="add-form" id="addFeedForm" style="margin-bottom:0">
-      <input type="url" id="feedUrlInput" placeholder="RSS-Feed-URL direkt einfügen (https://...)" aria-label="RSS-Feed-URL" required>
-      <input type="text" id="feedNameInput" placeholder="Name (optional)" aria-label="Podcast-Name (optional)">
-      <button type="submit" class="btn-primary" id="addFeedBtn" aria-label="RSS-Feed hinzufügen">+</button>
-    </form>
-  </div>
+        <div id="subViewList" role="tabpanel" aria-labelledby="subTabList" hidden>
+          <div class="feed-list" id="feedList"></div>
 
-  <div id="subViewList" role="tabpanel" aria-labelledby="subTabList" hidden>
-    <div class="feed-list" id="feedList"></div>
-
-    <div class="manage-footer">
-      <div class="manage-actions">
-        <button type="button" class="btn-secondary" onclick="exportFeeds()">↓ Backup (JSON)</button>
-        <label class="btn-secondary" style="cursor:pointer">
-          ↑ Import (JSON / OPML)
-          <input type="file" id="importFileInput" accept=".json,.opml,.xml,application/json,text/xml" hidden>
-        </label>
+          <div class="manage-footer">
+            <div class="manage-actions">
+              <button type="button" class="btn-secondary" onclick="exportFeeds()">↓ Backup (JSON)</button>
+              <label class="btn-secondary" style="cursor:pointer">
+                ↑ Import (JSON / OPML)
+                <input type="file" id="importFileInput" accept=".json,.opml,.xml,application/json,text/xml" hidden>
+              </label>
+            </div>
+            <button type="button" class="btn-reset" onclick="resetFeeds()">Standardliste</button>
+          </div>
+        </div>
       </div>
-      <button type="button" class="btn-reset" onclick="resetFeeds()">Standardliste</button>
-    </div>
-  </div>
-</div>
 
-
-        <h2 class="section-title" id="feedTitle" tabindex="-1">Alle Podcasts</h2>
-        <div class="feed-info" id="feedInfo">
-          <span>0 Episoden</span>
-          <button type="button" class="refresh" onclick="refreshAll()">↻ Aktualisieren</button>
-        </div>
-
-        <div id="errorBox" role="alert" aria-live="assertive"></div>
-        <div id="status" class="status" role="status" aria-live="polite"></div>
-        <div class="episodes" id="episodes"></div>
-
-        <div class="more-container" id="moreContainer" hidden>
-          <button type="button" class="more-button" onclick="loadMore()">Weitere Episoden laden</button>
-        </div>
-      </section>
-
-      <section id="view-tutorial" hidden></section>
-      <section id="view-about" hidden></section>
-      <section id="view-impressum" hidden></section>
+      <h2 class="section-title" id="feedTitle">Alle Podcasts</h2>
+      <div class="feed-info" id="feedInfo">
+        <span>0 von 0 Episoden</span>
+        <button type="button" class="refresh" onclick="refreshAll()">↻ Aktualisieren</button>
+      </div>
+      <div id="errorBox"></div>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+      <div id="episodes" class="episodes" tabindex="-1"></div>
+      <div id="moreContainer" class="more-container" hidden>
+        <button type="button" class="more-button" onclick="loadMore()">Weitere Episoden laden</button>
+      </div>
     </main>
+
+    <section id="view-tutorial" hidden></section>
+    <section id="view-about" hidden></section>
+    <section id="view-impressum" hidden></section>
   </div>
 
-      <div class="player" role="region" aria-label="Audio-Player" id="playerRegion">
+  <div class="player" role="region" aria-label="Audio-Player" id="playerRegion">
     <div class="player-inner">
       <audio id="audioPlayer" preload="none"></audio>
 
-                  <div class="player-top">
+      <div class="player-top">
         <div id="nowPlaying" class="now-playing" aria-live="polite">Keine Episode ausgewählt</div>
       </div>
 
@@ -121,9 +123,10 @@
         <button type="button" class="p-btn-circle p-btn-mute" id="muteBtn" onclick="toggleMute()" aria-label="Ton stummschalten" aria-pressed="false">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
         </button>
+        <a id="downloadBtn" class="p-btn-circle p-btn-download is-disabled" href="#" download target="_blank" rel="noopener noreferrer" aria-label="MP3-Datei herunterladen" aria-disabled="true" onclick="if(!this.dataset.ready)event.preventDefault()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </a>
       </div>
-
-
 
       <div class="player-controls">
         <button type="button" class="p-btn" id="skipBackBtn" onclick="skipAudio(-30)" aria-label="30 Sekunden zurück">↺ 30s</button>
@@ -133,14 +136,10 @@
     </div>
   </div>
 
-
-
   <script src="assets/app.js"></script>
   <script>
     if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      });
+      navigator.serviceWorker.register("sw.js").catch(() => {});
     }
   </script>
 </body>
