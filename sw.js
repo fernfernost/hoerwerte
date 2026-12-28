@@ -7,6 +7,7 @@ const APP_SHELL = [
   "./assets/app.js",
   "./assets/icon.svg",
   "./assets/icon-512.png"
+  "./assets/icon-192.png"
 ];
 
 self.addEventListener("install", (event) => {
