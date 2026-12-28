@@ -16,11 +16,12 @@
   <a href="#episodes" class="skip-link" id="skipLink">Direkt zu den Episoden springen</a>
 
   <div class="container">
-    <header class="top-header">
+        <header class="top-header">
       <div class="brand-block" onclick="switchView('podcasts'); showAll();" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchView('podcasts');showAll();}">
-        <h1 class="logo">Hörwerte<span>.</span></h1>
-        <div class="subtitle">Persönlicher Podcast-Reader</div>
+        <h1 class="logo">Hör<span>werte</span>.</h1>
+        <div class="subtitle">Version 5.9x-beta by fernfernost</div>
       </div>
+
 
       <div class="header-actions">
         <button type="button" class="header-icon-btn" id="langToggle" onclick="toggleLanguage()" aria-label="Sprache wechseln: Aktuell Deutsch">DE</button>
@@ -71,7 +72,7 @@
             <form class="add-form manual-rss-form" id="addFeedForm">
               <input type="url" id="feedUrlInput" placeholder="https://beispiel.de" aria-label="RSS-Feed-URL" required>
               <input type="text" id="feedNameInput" placeholder="Name (optional)" aria-label="Podcast-Name (optional)">
-              <button type="submit" class="btn-secondary manual-add-btn" id="addFeedBtn" aria-label="RSS-Feed hinzufügen">+ Hinzufügen</button>
+              <button type="submit" class="btn-secondary manual-add-btn" id="addFeedBtn" aria-label="RSS-Feed hinzufügen">+ subscribe</button>
             </form>
           </details>
         </div>
