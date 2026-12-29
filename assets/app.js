@@ -109,6 +109,16 @@ const I18N = {
     podAddedBtn: "✓ Abonniert",
     podAddAria: (name) => `Podcast ${name} abonnieren`,
     podResultsLabel: "Podcast-Suchergebnisse",
+    podLoadMoreBtn: "Weitere Ergebnisse laden",
+    podInfoBtn: "Info",
+    podInfoHideBtn: "Schließen",
+    podInfoLoading: "Lade Beschreibung ...",
+    podInfoEmpty: "Keine Beschreibung verfügbar.",
+    podInfoError: "Beschreibung konnte nicht geladen werden.",
+    podInfoAria: (name) => `Beschreibung anzeigen für: ${name}`,
+    podEpCount: (n) => `${n} Folgen`,
+    podLastEp: (date) => `Letzte Folge: ${date}`,
+
     tutorialHtml: `
       <div class="info-page">
         <div class="info-header">
@@ -224,6 +234,16 @@ const I18N = {
     podAddedBtn: "✓ Subscribed",
     podAddAria: (name) => `Subscribe to podcast ${name}`,
     podResultsLabel: "Podcast search results",
+    podLoadMoreBtn: "Load more results",
+    podInfoBtn: "Info",
+    podInfoHideBtn: "Close",
+    podInfoLoading: "Loading description ...",
+    podInfoEmpty: "No description available.",
+    podInfoError: "Could not load description.",
+    podInfoAria: (name) => `Show description for: ${name}`,
+    podEpCount: (n) => `${n} episodes`,
+    podLastEp: (date) => `Latest: ${date}`,
+
     tutorialHtml: `
       <div class="info-page">
         <div class="info-header">
@@ -686,7 +706,8 @@ document.getElementById("importFileInput").addEventListener("change", async (e) 
     manageMsg.innerHTML = `<div class="error-banner">Datei konnte nicht gelesen werden (JSON/OPML).</div>`;
   }
 });
-const ITUNES_SEARCH_PREFIX = d("aHR0cHM6Ly9pdHVuZXMuYXBwbGUuY29tL3NlYXJjaD9tZWRpYT1wb2RjYXN0JmVudGl0eT1wb2RjYXN0JmxpbWl0PTYmY291bnRyeT0=");
+const ITUNES_SEARCH_PREFIX = d("aHR0cHM6Ly9pdHVuZXMuYXBwbGUuY29tL3NlYXJjaD9tZWRpYT1wb2RjYXN0JmVudGl0eT1wb2RjYXN0JmxpbWl0PTMwJmNvdW50cnk9");
+
 
 function fetchItunesJsonp(apiUrl) {
   return new Promise((resolve, reject) => {
@@ -746,8 +767,11 @@ async function fetchItunesSearch(apiUrl) {
   throw new Error("Search unreachable");
 }
 
-const podSearchInputEl = document.getElementById("podcastSearchInput");
+const podSearchInputEl = document.getElementById("podcastSearchInput");const podSearchInputEl = document.getElementById("podcastSearchInput");
 const podSearchClearEl = document.getElementById("podcastSearchClear");
+let searchHits = [];
+let searchVisibleCount = 6;
+const searchFeedCache = {};
 
 function clearPodcastSearch() {
   if (podSearchInputEl) {
@@ -755,6 +779,8 @@ function clearPodcastSearch() {
     podSearchInputEl.focus();
   }
   if (podSearchClearEl) podSearchClearEl.hidden = true;
+  searchHits = [];
+  searchVisibleCount = 6;
   const resultsBox = document.getElementById("searchResults");
   if (resultsBox) resultsBox.innerHTML = "";
 }
@@ -766,6 +792,151 @@ if (podSearchInputEl && podSearchClearEl) {
   podSearchClearEl.addEventListener("click", clearPodcastSearch);
 }
 
+function renderSearchResults() {
+  const resultsBox = document.getElementById("searchResults");
+  if (!resultsBox) return;
+  resultsBox.innerHTML = "";
+
+  if (!searchHits.length) {
+    resultsBox.innerHTML = `<div class="status" style="padding:4px 0">${t("podNoResults")}</div>`;
+    return;
+  }
+
+  const slice = searchHits.slice(0, searchVisibleCount);
+  slice.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "search-item-card";
+
+    const row = document.createElement("div");
+    row.className = "search-item";
+
+    const img = document.createElement("img");
+    img.className = "search-cover";
+    img.alt = "";
+    img.loading = "lazy";
+    if (item.artworkUrl100) img.src = item.artworkUrl100;
+    img.onerror = () => { img.style.display = "none"; };
+
+    const info = document.createElement("div");
+    info.className = "search-info";
+
+    const title = document.createElement("div");
+    title.className = "search-title";
+    title.textContent = item.collectionName || "Podcast";
+
+    const author = document.createElement("div");
+    author.className = "search-author";
+    author.textContent = item.artistName || "";
+
+    const metaParts = [];
+    if (item.primaryGenreName) metaParts.push(item.primaryGenreName);
+    if (typeof item.trackCount === "number" && item.trackCount > 0) {
+      metaParts.push(t("podEpCount")(item.trackCount));
+    }
+    if (item.releaseDate) {
+      metaParts.push(t("podLastEp")(formatDate(item.releaseDate)));
+    }
+
+    info.append(title, author);
+    if (metaParts.length) {
+      const meta = document.createElement("div");
+      meta.className = "search-meta";
+      meta.textContent = metaParts.join(" · ");
+      info.appendChild(meta);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "search-item-actions";
+
+    const infoBtn = document.createElement("button");
+    infoBtn.type = "button";
+    infoBtn.className = "btn-info-search";
+    infoBtn.textContent = t("podInfoBtn");
+    infoBtn.setAttribute("aria-expanded", "false");
+    infoBtn.setAttribute("aria-label", t("podInfoAria")(item.collectionName || "Podcast"));
+
+    const alreadyAdded = podcasts.some(p => Object.is(p.url.toLowerCase(), item.feedUrl.toLowerCase()));
+    const addBtn = document.createElement("button");
+    addBtn.type = "button";
+    addBtn.className = "btn-add-search";
+    addBtn.textContent = alreadyAdded ? t("podAddedBtn") : t("podAddBtn");
+    addBtn.disabled = alreadyAdded;
+    addBtn.setAttribute("aria-label", t("podAddAria")(item.collectionName || "Podcast"));
+
+    const descPanel = document.createElement("div");
+    descPanel.className = "search-desc-panel";
+    descPanel.hidden = true;
+
+    infoBtn.addEventListener("click", async () => {
+      const isOpen = !descPanel.hidden;
+      if (isOpen) {
+        descPanel.hidden = true;
+        infoBtn.textContent = t("podInfoBtn");
+        infoBtn.setAttribute("aria-expanded", "false");
+        return;
+      }
+
+      descPanel.hidden = false;
+      infoBtn.textContent = t("podInfoHideBtn");
+      infoBtn.setAttribute("aria-expanded", "true");
+
+      if (descPanel.dataset.loaded === "1") return;
+
+      descPanel.textContent = t("podInfoLoading");
+      try {
+        const parsed = searchFeedCache[item.feedUrl] || await loadFeed(item.feedUrl);
+        searchFeedCache[item.feedUrl] = parsed;
+        const rawDesc = parsed.feedDescription || "";
+        const plainDesc = (new DOMParser().parseFromString(rawDesc, "text/html").body.textContent || "").replace(/\s+/g, " ").trim();
+        descPanel.textContent = plainDesc || t("podInfoEmpty");
+        descPanel.dataset.loaded = "1";
+      } catch (err) {
+        descPanel.textContent = t("podInfoError");
+      }
+    });
+
+    addBtn.addEventListener("click", async () => {
+      addBtn.disabled = true;
+      addBtn.textContent = "...";
+      manageMsg.innerHTML = "";
+      try {
+        const parsed = searchFeedCache[item.feedUrl] || await loadFeed(item.feedUrl);
+        searchFeedCache[item.feedUrl] = parsed;
+        const newName = item.collectionName || parsed.feedTitle || new URL(item.feedUrl).hostname;
+        const newIndex = podcasts.length;
+        podcasts.push({ name: newName, url: item.feedUrl });
+        cache[newIndex] = parsed.items;
+        savePodcasts();
+        renderFeedList();
+        addBtn.textContent = t("podAddedBtn");
+        manageMsg.innerHTML = `<div class="status" style="padding:4px 0 10px;color:var(--accent)">✓ „${newName}“ (${parsed.items.length} Episoden).</div>`;
+        selectPodcast(newIndex);
+      } catch (err) {
+        addBtn.disabled = false;
+        addBtn.textContent = t("podAddBtn");
+        manageMsg.innerHTML = `<div class="error-banner">${t("feedError")}</div>`;
+      }
+    });
+
+    actions.append(infoBtn, addBtn);
+    row.append(img, info, actions);
+    card.append(row, descPanel);
+    resultsBox.appendChild(card);
+  });
+
+  if (searchVisibleCount < searchHits.length) {
+    const moreBtn = document.createElement("button");
+    moreBtn.type = "button";
+    moreBtn.className = "btn-search-more";
+    moreBtn.textContent = t("podLoadMoreBtn");
+    moreBtn.addEventListener("click", () => {
+      searchVisibleCount += 6;
+      renderSearchResults();
+    });
+    resultsBox.appendChild(moreBtn);
+  }
+}
+
 document.getElementById("podcastSearchForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const input = document.getElementById("podcastSearchInput");
@@ -775,80 +946,23 @@ document.getElementById("podcastSearchForm").addEventListener("submit", async (e
   if (!query) return;
 
   btn.disabled = true;
+  searchHits = [];
+  searchVisibleCount = 6;
   resultsBox.innerHTML = `<div class="status" style="padding:4px 0">${t("podSearching")}</div>`;
 
   try {
     const country = Object.is(currentLang, "de") ? "DE" : "US";
     const apiUrl = ITUNES_SEARCH_PREFIX + country + "&term=" + encodeURIComponent(query);
     const data = await fetchItunesSearch(apiUrl);
-    const hits = (data.results || []).filter(item => item.feedUrl);
-
-    resultsBox.innerHTML = "";
-    if (!hits.length) {
-      resultsBox.innerHTML = `<div class="status" style="padding:4px 0">${t("podNoResults")}</div>`;
-      return;
-    }
-
-    hits.forEach(item => {
-      const row = document.createElement("div");
-      row.className = "search-item";
-
-      const img = document.createElement("img");
-      img.className = "search-cover";
-      img.alt = "";
-      img.loading = "lazy";
-      if (item.artworkUrl100) img.src = item.artworkUrl100;
-      img.onerror = () => { img.style.display = "none"; };
-
-      const info = document.createElement("div");
-      info.className = "search-info";
-      const title = document.createElement("div");
-      title.className = "search-title";
-      title.textContent = item.collectionName || "Podcast";
-      const author = document.createElement("div");
-      author.className = "search-author";
-      author.textContent = item.artistName || "";
-      info.append(title, author);
-
-      const alreadyAdded = podcasts.some(p => Object.is(p.url.toLowerCase(), item.feedUrl.toLowerCase()));
-      const addBtn = document.createElement("button");
-      addBtn.type = "button";
-      addBtn.className = "btn-add-search";
-      addBtn.textContent = alreadyAdded ? t("podAddedBtn") : t("podAddBtn");
-      addBtn.disabled = alreadyAdded;
-      addBtn.setAttribute("aria-label", t("podAddAria")(item.collectionName || "Podcast"));
-
-      addBtn.addEventListener("click", async () => {
-        addBtn.disabled = true;
-        addBtn.textContent = "...";
-        manageMsg.innerHTML = "";
-        try {
-          const parsed = await loadFeed(item.feedUrl);
-          const newName = item.collectionName || parsed.feedTitle || new URL(item.feedUrl).hostname;
-          const newIndex = podcasts.length;
-          podcasts.push({ name: newName, url: item.feedUrl });
-          cache[newIndex] = parsed.items;
-          savePodcasts();
-          renderFeedList();
-          addBtn.textContent = t("podAddedBtn");
-          manageMsg.innerHTML = `<div class="status" style="padding:4px 0 10px;color:var(--accent)">✓ „${newName}“ (${parsed.items.length} Episoden).</div>`;
-          selectPodcast(newIndex);
-        } catch (err) {
-          addBtn.disabled = false;
-          addBtn.textContent = t("podAddBtn");
-          manageMsg.innerHTML = `<div class="error-banner">${t("feedError")}</div>`;
-        }
-      });
-
-      row.append(img, info, addBtn);
-      resultsBox.appendChild(row);
-    });
+    searchHits = (data.results || []).filter(item => item.feedUrl);
+    renderSearchResults();
   } catch (err) {
     resultsBox.innerHTML = `<div class="error-banner">${t("podSearchError")}</div>`;
   } finally {
     btn.disabled = false;
   }
 });
+
 
 document.getElementById("addFeedForm").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -902,6 +1016,8 @@ function parseXmlFeed(xmlText) {
   const feedItems = items.length ? items : elements(xml, "entry");
   const ch = firstElement(xml, "channel") || xml;
   const feedTitleText = textValue(ch, "title");
+  const feedDescText = textValue(ch, "description") || textValue(ch, "subtitle") || textValue(ch, "summary");
+
   const chImg = attribute(firstElement(ch, "image"), "href") || textValue(firstElement(ch, "image") || ch, "url");
 
   const mapped = feedItems.map(item => {
@@ -922,7 +1038,8 @@ function parseXmlFeed(xmlText) {
     };
   });
 
-  return { feedTitle: feedTitleText, items: mapped };
+  return { feedTitle: feedTitleText, feedDescription: feedDescText, items: mapped };
+
 }
 
 async function loadFeed(url) {
@@ -945,6 +1062,8 @@ async function loadFeed(url) {
           const chImg = data.feed?.image || "";
           return {
             feedTitle: data.feed?.title || "",
+            feedDescription: data.feed?.description || "",
+
             items: data.items.map(item => ({
               title: item.title || "Ohne Titel",
               description: item.description || item.content || "",
