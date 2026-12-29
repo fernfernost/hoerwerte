@@ -6,7 +6,7 @@ const APP_SHELL = [
   "./assets/style.css",
   "./assets/app.js",
   "./assets/icon.svg",
-  "./assets/icon-512.png"
+  "./assets/icon-512.png",
   "./assets/icon-192.png"
 ];
 
@@ -46,7 +46,7 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req))
+      .catch(() => caches.match(req, { ignoreSearch: true }))
   );
 });
 
