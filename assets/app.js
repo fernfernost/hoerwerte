@@ -319,11 +319,12 @@ function savePodcasts() {
 let podcasts = loadSavedPodcasts();
 
 const PROXIES = [
-  { type: "json_items", prefix: d("aHR0cHM6Ly9hcGkucnNzMmpzb24uY29tL3YxL2FwaS5qc29uP3Jzc191cmw9") },
+  { type: "xml", prefix: d("aHR0cHM6Ly9jb3JzcHJveHkuaW8vP3VybD0=") },
   { type: "xml", prefix: d("aHR0cHM6Ly9hcGkuY29kZXRhYnMuY29tL3YxL3Byb3h5P3F1ZXN0PQ==") },
   { type: "json_contents", prefix: d("aHR0cHM6Ly9hcGkuYWxsb3JpZ2lucy53aW4vZ2V0P3VybD0=") },
-  { type: "xml", prefix: d("aHR0cHM6Ly9jb3JzcHJveHkuaW8vP3VybD0=") }
+  { type: "json_items", prefix: d("aHR0cHM6Ly9hcGkucnNzMmpzb24uY29tL3YxL2FwaS5qc29uP3Jzc191cmw9") }
 ];
+
 
 const tabs = document.getElementById("tabs");
 const managePanel = document.getElementById("managePanel");
@@ -1004,16 +1005,36 @@ document.getElementById("addFeedForm").addEventListener("submit", async (e) => {
   }
 });
 
-const elements = (n, name) => Array.from(n.getElementsByTagName("*")).filter(el => (el.localName || el.nodeName || "").toLowerCase() === name.toLowerCase());
+const AUDIO_EXT_RE = /\.(mp3|m4a|aac|ogg|oga|opus|wav)(\?|$)/i;
+
+function elements(n, name) {
+  const target = name.toLowerCase();
+  const out = [];
+  const all = n.getElementsByTagName("*");
+  for (let i = 0; i < all.length; i++) {
+    const el = all[i];
+    if ((el.localName || el.nodeName || "").toLowerCase() === target) out.push(el);
+  }
+  return out;
+}
+
 const firstElement = (n, name) => elements(n, name)[0] || null;
 const textValue = (n, name) => firstElement(n, name)?.textContent?.trim() || "";
 const attribute = (n, name) => n?.getAttribute(name) || "";
 
+function isAudioCandidate(url, type) {
+  const cleanType = (type || "").toLowerCase();
+  if (cleanType.startsWith("audio/")) return true;
+  if (cleanType.startsWith("video/") || cleanType.startsWith("image/")) return false;
+  return AUDIO_EXT_RE.test(url || "");
+}
+
 function parseXmlFeed(xmlText) {
-  const xml = new DOMParser().parseFromString(xmlText, "application/xml");
+  const cleanedXml = xmlText.replace(/^\uFEFF/, "").trim();
+  const xml = new DOMParser().parseFromString(cleanedXml, "application/xml");
   if (xml.querySelector("parsererror")) throw new Error("Ungültiges XML");
   const items = elements(xml, "item");
-  const feedItems = items.length ? items : elements(xml, "entry");
+  const feedItems = (items.length ? items : elements(xml, "entry")).slice(0, 150);
   const ch = firstElement(xml, "channel") || xml;
   const feedTitleText = textValue(ch, "title");
   const feedDescText = textValue(ch, "description") || textValue(ch, "subtitle") || textValue(ch, "summary");
@@ -1021,12 +1042,18 @@ function parseXmlFeed(xmlText) {
   const chImg = attribute(firstElement(ch, "image"), "href") || textValue(firstElement(ch, "image") || ch, "url");
 
   const mapped = feedItems.map(item => {
-    const enc = elements(item, "enclosure").find(el => attribute(el, "url"));
-    const mc = elements(item, "content").find(el => attribute(el, "url"));
-    const audioLnk = elements(item, "link").find(el => Object.is(attribute(el, "rel"), "enclosure") || (attribute(el, "type") || "").includes("audio"));
-    const webLnk = elements(item, "link").find(el => attribute(el, "href") && !Object.is(attribute(el, "rel"), "enclosure"));
+    const enclosures = elements(item, "enclosure").filter(el => attribute(el, "url"));
+    const audioEnc = enclosures.find(el => isAudioCandidate(attribute(el, "url"), attribute(el, "type"))) || enclosures[0];
 
-    const audio = attribute(enc, "url") || attribute(mc, "url") || attribute(audioLnk, "href");
+    const mediaContents = elements(item, "content").filter(el => attribute(el, "url"));
+    const audioMc = mediaContents.find(el => isAudioCandidate(attribute(el, "url"), attribute(el, "type"))) || mediaContents[0];
+
+    const links = elements(item, "link");
+    const audioLnk = links.find(el => Object.is(attribute(el, "rel"), "enclosure") && isAudioCandidate(attribute(el, "href"), attribute(el, "type")))
+      || links.find(el => (attribute(el, "type") || "").toLowerCase().startsWith("audio/"));
+    const webLnk = links.find(el => attribute(el, "href") && !Object.is(attribute(el, "rel"), "enclosure"));
+
+    const audio = attribute(audioEnc, "url") || attribute(audioMc, "url") || attribute(audioLnk, "href");
     const link = textValue(item, "link") || attribute(webLnk, "href") || "";
     const image = attribute(firstElement(item, "thumbnail"), "url") || attribute(firstElement(item, "image"), "href") || chImg;
 
@@ -1039,12 +1066,56 @@ function parseXmlFeed(xmlText) {
   });
 
   return { feedTitle: feedTitleText, feedDescription: feedDescText, items: mapped };
+}
 
+async function fetchWithTimeout(resource, ms = 5500) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    return await fetch(resource, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchViaProxy(proxy, encodedUrl) {
+  const res = await fetchWithTimeout(proxy.prefix + encodedUrl, 6000);
+  if (!res.ok) throw new Error("HTTP " + res.status);
+
+  if (Object.is(proxy.type, "json_items")) {
+    const data = await res.json();
+    if (!Object.is(data.status, "ok") || !Array.isArray(data.items)) throw new Error("Invalid rss2json");
+    const chImg = data.feed?.image || "";
+    return {
+      feedTitle: data.feed?.title || "",
+      feedDescription: data.feed?.description || "",
+      items: data.items.map(item => ({
+        title: item.title || "Ohne Titel",
+        description: item.description || item.content || "",
+        date: item.pubDate || "",
+        audio: item.enclosure?.link || item.enclosure?.url || "",
+        link: item.link || "",
+        image: item.thumbnail || chImg
+      }))
+    };
+  }
+
+  if (Object.is(proxy.type, "json_contents")) {
+    const data = await res.json();
+    if (!data.contents) throw new Error("Empty contents");
+    return parseXmlFeed(data.contents);
+  }
+
+  const txt = await res.text();
+  if (!txt.includes("<rss") && !txt.includes("<feed") && !txt.includes("<channel")) {
+    throw new Error("No feed XML");
+  }
+  return parseXmlFeed(txt);
 }
 
 async function loadFeed(url) {
   try {
-    const direct = await fetch(url);
+    const direct = await fetchWithTimeout(url, 3000);
     if (direct.ok) {
       const txt = await direct.text();
       if (txt.includes("<rss") || txt.includes("<feed")) return parseXmlFeed(txt);
@@ -1052,39 +1123,19 @@ async function loadFeed(url) {
   } catch (e) {}
 
   const enc = encodeURIComponent(url);
-  for (const proxy of PROXIES) {
-    try {
-      const res = await fetch(proxy.prefix + enc);
-      if (!res.ok) continue;
-      if (Object.is(proxy.type, "json_items")) {
-        const data = await res.json();
-        if (Object.is(data.status, "ok") && Array.isArray(data.items)) {
-          const chImg = data.feed?.image || "";
-          return {
-            feedTitle: data.feed?.title || "",
-            feedDescription: data.feed?.description || "",
+  const xmlProxies = PROXIES.filter(p => !Object.is(p.type, "json_items"));
+  const fallbackProxy = PROXIES.find(p => Object.is(p.type, "json_items"));
 
-            items: data.items.map(item => ({
-              title: item.title || "Ohne Titel",
-              description: item.description || item.content || "",
-              date: item.pubDate || "",
-              audio: item.enclosure?.link || item.enclosure?.url || "",
-              link: item.link || "",
-              image: item.thumbnail || chImg
-            }))
-          };
-        }
-      } else if (Object.is(proxy.type, "json_contents")) {
-        const data = await res.json();
-        if (data.contents) return parseXmlFeed(data.contents);
-      } else {
-        const txt = await res.text();
-        if (txt.includes("<rss") || txt.includes("<feed") || txt.includes("<channel")) return parseXmlFeed(txt);
-      }
-    } catch (e) {}
+  try {
+    return await Promise.any(xmlProxies.map(proxy => fetchViaProxy(proxy, enc)));
+  } catch (e) {}
+
+  if (fallbackProxy) {
+    return await fetchViaProxy(fallbackProxy, enc);
   }
   throw new Error("Abruf fehlgeschlagen");
 }
+
 
 async function showAll() {
   const req = ++requestNumber;
