@@ -117,7 +117,7 @@ const I18N = {
         </div>
         <div class="info-card">
           <h3>1. Eigene Podcasts hinzufügen</h3>
-          <p>Klicke in der Übersicht auf <strong>„+ Feeds verwalten“</strong>, suche im Tab <strong>„Suchen &amp; Hinzufügen“</strong> direkt nach einem Podcast-Namen oder füge eine RSS-Feed-URL ein.</p>
+          <p>Klicke in der Übersicht auf <strong>„+ Feeds verwalten“</strong>, suche im Tab <strong>„Podcasts suchen“</strong> direkt nach einem Podcast-Namen oder füge eine RSS-Feed-URL ein.</p>
           <h3>2. Sammlung sichern &amp; übertragen</h3>
           <p>Da deine Feeds datenschutzfreundlich nur lokal in deinem Browser gespeichert werden, kannst du unter <strong>„Meine Feeds“ → „↓ Backup (JSON)“</strong> jederzeit eine Sicherungsdatei herunterladen.</p>
           <h3>3. Aus anderen Apps umziehen (OPML)</h3>
@@ -232,7 +232,7 @@ const I18N = {
         </div>
         <div class="info-card">
           <h3>1. Add Custom Podcasts</h3>
-          <p>Click <strong>“+ Manage Feeds”</strong> in the overview, search directly by podcast name under <strong>“Search &amp; Add”</strong>, or paste an RSS feed URL.</p>
+          <p>Click <strong>“+ Manage Feeds”</strong> in the overview, search directly by podcast name under <strong>“Search podcasts”</strong>, or paste an RSS feed URL.</p>
           <h3>2. Backup &amp; Transfer Your Collection</h3>
           <p>Since your feeds are stored privately in your browser's local storage, you can download a backup file anytime via <strong>“My Feeds” → “↓ Backup (JSON)”</strong>.</p>
           <h3>3. Migrate from Other Apps (OPML)</h3>
